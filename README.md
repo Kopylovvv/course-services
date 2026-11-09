@@ -7,7 +7,7 @@
 ## Сервисы и архитектура
 
 - **course-service** — курсы, задания, сдачи и оценки; запуск проверок кода и анализа
-  сходства. Сейчас реализован каркас FastAPI и маршрут состояния сервиса.
+  сходства. Реализованы HTTP API и отправка сдач на проверку.
 - **bff** — взаимодействие с клиентами, сессии и адаптация API. Пока каталог-заготовка.
 - **code-coordinator** — получение кода, запуск проверок и сбор результатов.
   Пока каталог-заготовка.
@@ -29,7 +29,7 @@ python3 -m venv .tools/uv-0.12.17
 .tools/uv-0.12.17/bin/python -m pip install uv==0.12.17
 export PATH="$PWD/.tools/uv-0.12.17/bin:$PATH"
 uv --version
-uv sync --locked
+uv sync --locked --group dev
 cp .env.example .env
 ```
 
@@ -139,7 +139,7 @@ uv run isort src tests
 uv run black src tests
 ```
 
-## Структура course-service
+## Структура первой лабораторной
 
 ```text
 course-service/
@@ -180,7 +180,7 @@ course-service/
 Проверка спецификации и тесты:
 
 ```bash
-uv sync --locked
+uv sync --locked --group dev
 uv run --locked openapi-spec-validator openapi.yaml
 uv run --locked pytest
 ```
@@ -205,6 +205,45 @@ uv run --locked uvicorn generated.main:app --host 127.0.0.1 --port 8888
 
 Документация доступна по адресу `http://127.0.0.1:8888/docs`.
 Полная спецификация хранится в `openapi.yaml`; её можно открыть в Swagger Editor.
-В `generated/` находятся модели и пустые обработчики. Бизнес-логика в них ещё не реализована.
+В `generated/` находятся модели и заготовки второй лабораторной.
 
-Приложение первой лабораторной запускается через `src.main:app`.
+## Лабораторная работа № 3: реализация API
+
+Рабочее приложение запускается через `src.main:app`. Курсы, задания, сдачи и
+проверки хранятся в памяти, поэтому сервис запускается с одним worker. При
+перезапуске записи сбрасываются. `X-Request-ID` возвращается в ответе и
+передаётся сервису проверки. Для повторных POST используется `Idempotency-Key`.
+
+В `.env` задайте `AUTH__SECRET` длиной от 32 байт и заполните `USERS` по примеру.
+Токен подписывается HS256 и содержит `sub` (UUID), `role`, `exp`, `iss` и `aud`.
+Для локальной проверки можно выпустить токены из каталога `course-service`:
+
+```bash
+uv run --locked python - <<'PY'
+from time import time
+from uuid import uuid4
+
+import jwt
+
+from src.core.config import get_settings
+
+settings = get_settings()
+secret = settings.auth.secret.get_secret_value()
+assert len(secret.encode()) >= 32, "Заполните AUTH__SECRET в .env"
+accounts = {uuid4(): "admin", **{key: user.role for key, user in settings.users.items()}}
+for user_id, role in accounts.items():
+    claims = dict(sub=str(user_id), role=role, exp=int(time()) + 3600,
+                  iss=settings.auth.issuer, aud=settings.auth.audience)
+    print(role, jwt.encode(claims, secret, algorithm="HS256"))
+PY
+```
+
+При приёме сдачи сервис сразу возвращает `201` со статусом `SUBMITTED`.
+Затем он отправляет JSON с `submission_id` и `repository_url` на `CHECKER__URL`.
+Проверяющий сервис возвращает JSON с необязательными `review` (`feedback`,
+`mark`, `status`) и `artifacts_url`. Настройки `CHECKER__TIMEOUT` и
+`CHECKER__CONCURRENCY` задают таймаут в секундах и лимит одновременных вызовов.
+При сбое проверки сдача получает статус `FAILED`.
+
+`uv run --locked pytest` проверяет все операции API. Для проверки лимита и
+таймаута отдельно: `uv run --locked pytest -k checker`.

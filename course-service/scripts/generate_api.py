@@ -32,6 +32,7 @@ def main() -> None:
             "3.14",
             "--disable-timestamp",
             "--strict-nullable",
+            "--use-annotated",
             "--no-allow-remote-refs",
         ],
         cwd=root,
@@ -47,6 +48,15 @@ def main() -> None:
         ["black", "generated"],
     ]:
         subprocess.run([sys.executable, "-m", *command], cwd=root, check=True)
+    models = root / "generated/models.py"
+    source = models.read_text(encoding="utf-8")
+    models.write_text(
+        source.replace(
+            'status: CourseStatus = "DRAFT"',
+            "status: CourseStatus = CourseStatus.DRAFT",
+        ),
+        encoding="utf-8",
+    )
 
 
 if __name__ == "__main__":

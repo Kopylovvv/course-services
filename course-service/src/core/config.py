@@ -1,9 +1,14 @@
 """Настройки сервиса."""
 
 import functools
-from typing import final
+from typing import Literal, final
+from uuid import UUID
+from zoneinfo import ZoneInfo
 
+from pydantic import BaseModel, Field, HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+type Role = Literal["admin", "professor", "student"]
 
 
 class AppSettings(BaseSettings):
@@ -16,11 +21,38 @@ class AppSettings(BaseSettings):
     debug: bool = False
 
 
+class AuthSettings(BaseModel):
+    """Параметры проверки токена."""
+
+    secret: SecretStr = Field(default_factory=lambda: SecretStr(""))
+    issuer: str = "course-service"
+    audience: str = "course-service"
+
+
+class CheckerSettings(BaseModel):
+    """Адрес, таймаут и лимит запросов к проверяющему сервису."""
+
+    url: HttpUrl = HttpUrl("http://127.0.0.1:8889/checks")
+    timeout: float = Field(default=2.0, gt=0)
+    concurrency: int = Field(default=2, ge=1)
+
+
+class UserSettings(BaseModel):
+    """Запись из справочника пользователей."""
+
+    role: Role
+    full_name: str = Field(min_length=1, max_length=255)
+
+
 @final
 class Settings(BaseSettings):
     """Общие настройки сервиса."""
 
     app: AppSettings
+    auth: AuthSettings = Field(default_factory=AuthSettings)
+    checker: CheckerSettings = Field(default_factory=CheckerSettings)
+    users: dict[UUID, UserSettings] = Field(default_factory=dict)
+    timezone: ZoneInfo = Field(default_factory=lambda: ZoneInfo("Europe/Moscow"))
 
     model_config = SettingsConfigDict(
         extra="allow",

@@ -6,7 +6,6 @@ from __future__ import annotations
 from uuid import UUID
 
 from fastapi import FastAPI, Header
-from pydantic import conint
 
 from .models import (
     Artifacts,
@@ -75,8 +74,8 @@ def create_assignment(
     tags=["Assignments"],
 )
 def list_assignments(
-    limit: conint(ge=1, le=100) | None = 10,
-    offset: conint(ge=0) | None = 0,
+    limit: int | None = 10,
+    offset: int | None = 0,
     sort: Sort | None = "created_at:desc",
     course_id: UUID | None = None,
 ) -> AssignmentsPage | Error:
@@ -184,8 +183,8 @@ def create_course(
     tags=["Courses"],
 )
 def list_courses(
-    limit: conint(ge=1, le=100) | None = 10,
-    offset: conint(ge=0) | None = 0,
+    limit: int | None = 10,
+    offset: int | None = 0,
     sort: Sort | None = "created_at:desc",
     status: CourseStatus | None = None,
     teacher_id: UUID | None = None,
@@ -269,8 +268,8 @@ def delete_course(course_id: UUID) -> Error | None:
 )
 def list_course_students(
     course_id: UUID,
-    limit: conint(ge=1, le=100) | None = 10,
-    offset: conint(ge=0) | None = 0,
+    limit: int | None = 10,
+    offset: int | None = 0,
     sort: Sort4 | None = "id:asc",
 ) -> StudentsPage | Error:
     """

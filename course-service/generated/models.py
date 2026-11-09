@@ -3,18 +3,10 @@
 
 from datetime import date
 from enum import StrEnum
+from typing import Annotated
 from uuid import UUID
 
-from pydantic import (
-    AnyUrl,
-    AwareDatetime,
-    BaseModel,
-    ConfigDict,
-    Field,
-    confloat,
-    conint,
-    constr,
-)
+from pydantic import AnyUrl, AwareDatetime, BaseModel, ConfigDict, Field
 
 
 class CourseStatus(StrEnum):
@@ -44,25 +36,29 @@ class CourseCreate(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    title: constr(min_length=15, max_length=255)
-    description: constr(min_length=32, max_length=4096)
-    teacher_id: UUID = Field(
-        ...,
-        description="Существующий пользователь с ролью professor. Назначение меняет только администратор.",
-    )
-    status: CourseStatus = "DRAFT"
+    title: Annotated[str, Field(max_length=255, min_length=15)]
+    description: Annotated[str, Field(max_length=4096, min_length=32)]
+    teacher_id: Annotated[
+        UUID,
+        Field(
+            description="Существующий пользователь с ролью professor. Назначение меняет только администратор."
+        ),
+    ]
+    status: CourseStatus = CourseStatus.DRAFT
 
 
 class CoursePatch(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    title: constr(min_length=15, max_length=255) | None = None
-    description: constr(min_length=32, max_length=4096) | None = None
-    teacher_id: UUID | None = Field(
-        None,
-        description="Существующий пользователь с ролью professor. Назначение меняет только администратор.",
-    )
+    title: Annotated[str | None, Field(max_length=255, min_length=15)] = None
+    description: Annotated[str | None, Field(max_length=4096, min_length=32)] = None
+    teacher_id: Annotated[
+        UUID | None,
+        Field(
+            description="Существующий пользователь с ролью professor. Назначение меняет только администратор."
+        ),
+    ] = None
     status: CourseStatus | None = None
 
 
@@ -71,12 +67,14 @@ class Course(BaseModel):
         extra="forbid",
     )
     id: UUID
-    title: constr(min_length=15, max_length=255)
-    description: constr(min_length=32, max_length=4096)
-    teacher_id: UUID = Field(
-        ...,
-        description="Существующий пользователь с ролью professor. Назначение меняет только администратор.",
-    )
+    title: Annotated[str, Field(max_length=255, min_length=15)]
+    description: Annotated[str, Field(max_length=4096, min_length=32)]
+    teacher_id: Annotated[
+        UUID,
+        Field(
+            description="Существующий пользователь с ролью professor. Назначение меняет только администратор."
+        ),
+    ]
     status: CourseStatus
     created_at: AwareDatetime
     updated_at: AwareDatetime
@@ -87,13 +85,15 @@ class AssignmentCreate(BaseModel):
         extra="forbid",
     )
     course_id: UUID
-    title: constr(min_length=1, max_length=255)
-    description: constr(min_length=1, max_length=4096)
-    attempts_limit: conint(ge=3, le=10) = 3
-    date_start: date = Field(..., description="Приём решений с 00:00 Europe/Moscow.")
-    date_end: date = Field(
-        ..., description="Последний день приёма включительно, Europe/Moscow."
-    )
+    title: Annotated[str, Field(max_length=255, min_length=1)]
+    description: Annotated[str, Field(max_length=4096, min_length=1)]
+    attempts_limit: Annotated[int, Field(ge=3, le=10)] = 3
+    date_start: Annotated[
+        date, Field(description="Приём решений с 00:00 Europe/Moscow.")
+    ]
+    date_end: Annotated[
+        date, Field(description="Последний день приёма включительно, Europe/Moscow.")
+    ]
     materials_url: AnyUrl | None = None
 
 
@@ -101,15 +101,16 @@ class AssignmentPatch(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    title: constr(min_length=1, max_length=255) | None = None
-    description: constr(min_length=1, max_length=4096) | None = None
-    attempts_limit: conint(ge=3, le=10) | None = None
-    date_start: date | None = Field(
-        None, description="Приём решений с 00:00 Europe/Moscow."
-    )
-    date_end: date | None = Field(
-        None, description="Последний день приёма включительно, Europe/Moscow."
-    )
+    title: Annotated[str | None, Field(max_length=255, min_length=1)] = None
+    description: Annotated[str | None, Field(max_length=4096, min_length=1)] = None
+    attempts_limit: Annotated[int | None, Field(ge=3, le=10)] = None
+    date_start: Annotated[
+        date | None, Field(description="Приём решений с 00:00 Europe/Moscow.")
+    ] = None
+    date_end: Annotated[
+        date | None,
+        Field(description="Последний день приёма включительно, Europe/Moscow."),
+    ] = None
     materials_url: AnyUrl | None = None
 
 
@@ -119,14 +120,16 @@ class Assignment(BaseModel):
     )
     id: UUID
     course_id: UUID
-    title: constr(min_length=1, max_length=255)
-    description: constr(min_length=1, max_length=4096)
-    attempts_limit: conint(ge=3, le=10)
-    date_start: date = Field(..., description="Приём решений с 00:00 Europe/Moscow.")
-    date_end: date = Field(
-        ..., description="Последний день приёма включительно, Europe/Moscow."
-    )
-    materials_url: AnyUrl | None = Field(...)
+    title: Annotated[str, Field(max_length=255, min_length=1)]
+    description: Annotated[str, Field(max_length=4096, min_length=1)]
+    attempts_limit: Annotated[int, Field(ge=3, le=10)]
+    date_start: Annotated[
+        date, Field(description="Приём решений с 00:00 Europe/Moscow.")
+    ]
+    date_end: Annotated[
+        date, Field(description="Последний день приёма включительно, Europe/Moscow.")
+    ]
+    materials_url: Annotated[AnyUrl | None, Field(...)]
     created_at: AwareDatetime
     updated_at: AwareDatetime
 
@@ -149,8 +152,8 @@ class Submission(BaseModel):
     student_id: UUID
     submitted_at: AwareDatetime
     status: SubmissionStatus
-    review_id: UUID | None = Field(...)
-    artifacts_url: AnyUrl | None = Field(...)
+    review_id: Annotated[UUID | None, Field(...)]
+    artifacts_url: Annotated[AnyUrl | None, Field(...)]
     created_at: AwareDatetime
     updated_at: AwareDatetime
 
@@ -159,8 +162,8 @@ class ReviewCreate(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    feedback: constr(min_length=1, max_length=4096)
-    mark: confloat(ge=0.0, le=10.0)
+    feedback: Annotated[str, Field(max_length=4096, min_length=1)]
+    mark: Annotated[float, Field(ge=0.0, le=10.0)]
     status: ReviewStatus
 
 
@@ -168,8 +171,8 @@ class ReviewPatch(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    feedback: constr(min_length=1, max_length=4096) | None = None
-    mark: confloat(ge=0.0, le=10.0) | None = None
+    feedback: Annotated[str | None, Field(max_length=4096, min_length=1)] = None
+    mark: Annotated[float | None, Field(ge=0.0, le=10.0)] = None
     status: ReviewStatus | None = None
 
 
@@ -180,8 +183,8 @@ class Review(BaseModel):
     id: UUID
     submission_id: UUID
     type: ReviewType
-    feedback: constr(min_length=1, max_length=4096)
-    mark: confloat(ge=0.0, le=10.0)
+    feedback: Annotated[str, Field(max_length=4096, min_length=1)]
+    mark: Annotated[float, Field(ge=0.0, le=10.0)]
     status: ReviewStatus
     created_at: AwareDatetime
     updated_at: AwareDatetime
@@ -196,7 +199,7 @@ class Student(BaseModel):
         extra="forbid",
     )
     id: UUID
-    full_name: constr(min_length=1, max_length=255)
+    full_name: Annotated[str, Field(max_length=255, min_length=1)]
     role: Role
 
 
@@ -221,9 +224,9 @@ class Pagination(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    limit: conint(ge=1, le=100)
-    offset: conint(ge=0)
-    total: conint(ge=0)
+    limit: Annotated[int, Field(ge=1, le=100)]
+    offset: Annotated[int, Field(ge=0)]
+    total: Annotated[int, Field(ge=0)]
 
 
 class CoursesPage(BaseModel):
@@ -254,9 +257,9 @@ class ErrorDetail(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    code: str = Field(..., description="Стабильный машинный код ошибки.")
+    code: Annotated[str, Field(description="Стабильный машинный код ошибки.")]
     message: str
-    status: conint(ge=400, le=599)
+    status: Annotated[int, Field(ge=400, le=599)]
     path: str
     request_id: UUID
 
