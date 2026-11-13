@@ -1,13 +1,15 @@
 """Жизненный цикл приложения."""
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from typing import cast
 
 from fastapi import FastAPI
 from httpx2 import AsyncClient
 
+from src.application.checks import Dispatcher
 from src.core.checker import Checker
 from src.core.config import Settings
 
@@ -32,6 +34,14 @@ async def lifespan_app(app: FastAPI) -> AsyncIterator[None]:
         timeout=None,
         trust_env=False,
     ) as client:
-        app.state.checker = Checker(client, settings.checker)
-        yield
+        checker = Checker(client, settings.checker)
+        dispatcher = Dispatcher(app.state.db, checker, settings.checker.lease)
+        app.state.dispatcher = dispatcher
+        worker = asyncio.create_task(dispatcher.run(settings.checker.poll_interval))
+        try:
+            yield
+        finally:
+            worker.cancel()
+            with suppress(asyncio.CancelledError):
+                await worker
     logger.debug("Lifespan (app) shutdown")

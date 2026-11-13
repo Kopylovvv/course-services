@@ -280,16 +280,16 @@ def test_course_operations(client: TestClient) -> None:
 def test_idempotency_key_expires(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    clock = 1000.0
-    monkeypatch.setattr("src.core.store.monotonic", lambda: clock)
+    clock = datetime.now().astimezone()
+    monkeypatch.setattr("src.application.rules.now", lambda: clock)
     headers = auth("admin", ADMIN, key=uuid4())
     path = f"{BASE}/courses"
     first = client.post(path, headers=headers, json=course_payload())
-    clock += 86399
+    clock += timedelta(seconds=86399)
     assert (
         client.post(path, headers=headers, json=course_payload()).json() == first.json()
     )
-    clock += 1
+    clock += timedelta(seconds=1)
     again = client.post(path, headers=headers, json=course_payload())
     assert again.status_code == 201 and again.json()["id"] != first.json()["id"]
 

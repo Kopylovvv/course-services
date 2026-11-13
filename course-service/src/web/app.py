@@ -7,7 +7,7 @@ from fastapi import APIRouter, FastAPI
 from httpx2 import AsyncBaseTransport
 
 from src.core.config import Settings
-from src.core.store import Store
+from src.infrastructure.memory import MemoryDatabase
 from src.web.api import add_error_handlers, correlate
 
 
@@ -22,7 +22,7 @@ def create_app(
     app_params = {**settings.app.model_dump(), **params}
     app = FastAPI(generate_unique_id_function=lambda route: route.name, **app_params)
     app.state.settings = settings
-    app.state.store = Store(settings.users, settings.timezone)
+    app.state.db = MemoryDatabase(settings.users)
     app.state.checker_transport = checker_transport
     app.middleware("http")(correlate)
     add_error_handlers(app)

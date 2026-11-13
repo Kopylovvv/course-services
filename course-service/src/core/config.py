@@ -35,6 +35,8 @@ class CheckerSettings(BaseModel):
     url: HttpUrl = HttpUrl("http://127.0.0.1:8889/checks")
     timeout: float = Field(default=2.0, gt=0)
     concurrency: int = Field(default=2, ge=1)
+    lease: float = Field(default=60, gt=0)
+    poll_interval: float = Field(default=5, gt=0)
 
 
 class UserSettings(BaseModel):

@@ -2,7 +2,7 @@
 
 import logging
 from contextvars import ContextVar
-from operator import attrgetter
+from datetime import date, datetime
 from typing import Annotated, Any, cast
 from uuid import UUID, uuid4
 
@@ -10,15 +10,15 @@ from fastapi import Depends, FastAPI, Header, Request, Response, Security
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import AnyUrl, BaseModel, Field
+from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import RequestResponseEndpoint
 
-from generated.models import CourseStatus, Error, ErrorDetail, Pagination, Sort, Sort4
+from generated.models import Error, ErrorDetail
+from src.application.ports import Post, UnitOfWork
 from src.core.auth import Principal, decode_token
 from src.core.config import Settings
 from src.core.errors import ApiError, invalid
-from src.core.store import Store
 
 logger = logging.getLogger(__name__)
 request_id = ContextVar[UUID]("request_id")
@@ -132,69 +132,25 @@ async def authenticate(
     return decode_token(credentials.credentials, settings.auth)
 
 
-async def get_store(request: Request) -> Store:
-    """Получить хранилище приложения."""
-    return cast(Store, request.app.state.store)
+async def get_db(request: Request) -> UnitOfWork:
+    """Открывать транзакцию в вызываемом сценарии."""
+    return cast(UnitOfWork, request.app.state.db)
+
+
+async def today(request: Request) -> date:
+    """Дата приёма по часовому поясу курса."""
+    return datetime.now(request.app.state.settings.timezone).date()
 
 
 Actor = Annotated[Principal, Depends(authenticate)]
-Database = Annotated[Store, Depends(get_store)]
+Database = Annotated[UnitOfWork, Depends(get_db)]
+Today = Annotated[date, Depends(today)]
 IdempotencyKey = Annotated[UUID, Header(alias="Idempotency-Key")]
 
 
-class PageQuery(BaseModel):
-    """Общие параметры пагинации."""
-
-    limit: int = Field(default=10, ge=1, le=100)
-    offset: int = Field(default=0, ge=0)
-
-    def page[T](self, items: list[T]) -> tuple[list[T], Pagination]:
-        """Вернуть запрошенную часть отсортированного списка."""
-        return (
-            items[self.offset : self.offset + self.limit],
-            Pagination(limit=self.limit, offset=self.offset, total=len(items)),
-        )
+async def post_info(key: IdempotencyKey, day: Today) -> Post:
+    """Собрать данные запроса для проверки сроков и повторов."""
+    return Post(key, day, str(request_id.get()))
 
 
-class CoursesQuery(PageQuery):
-    """Фильтры и порядок курсов."""
-
-    status: CourseStatus | None = None
-    teacher_id: UUID | None = None
-    sort: Sort = Sort.created_at_desc
-
-
-class AssignmentsQuery(PageQuery):
-    """Фильтры и порядок заданий."""
-
-    course_id: UUID | None = None
-    sort: Sort = Sort.created_at_desc
-
-
-class StudentsQuery(PageQuery):
-    """Порядок списка студентов."""
-
-    sort: Sort4 = Sort4.id_asc
-
-
-def sort_by[T: BaseModel](items: list[T], order: Sort) -> None:
-    """Отсортировать список; при равенстве оставить UUID по возрастанию."""
-    field, direction = order.value.split(":")
-    items.sort(key=attrgetter("id"))
-    items.sort(key=attrgetter(field), reverse=direction == "desc")
-
-
-def patch_fields(payload: BaseModel, *nullable: str) -> dict[str, Any]:
-    """Получить только переданные поля и проверить null."""
-    changes = payload.model_dump(exclude_unset=True)
-    if not changes or any(
-        value is None and key not in nullable for key, value in changes.items()
-    ):
-        raise invalid("Передайте хотя бы одно поле. Недопустимое значение null")
-    return changes
-
-
-def validate_url(url: AnyUrl | None) -> None:
-    """Разрешить только HTTP и HTTPS."""
-    if url is not None and url.scheme not in {"http", "https"}:
-        raise invalid("Допустимы ссылки HTTP и HTTPS")
+PostInfo = Annotated[Post, Depends(post_info)]
