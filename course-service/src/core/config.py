@@ -50,7 +50,8 @@ class UserSettings(BaseModel):
 class Settings(BaseSettings):
     """Общие настройки сервиса."""
 
-    app: AppSettings
+    app: AppSettings = Field(default_factory=AppSettings)
+    database_url: str = ""
     auth: AuthSettings = Field(default_factory=AuthSettings)
     checker: CheckerSettings = Field(default_factory=CheckerSettings)
     users: dict[UUID, UserSettings] = Field(default_factory=dict)

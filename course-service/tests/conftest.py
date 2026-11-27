@@ -12,6 +12,15 @@ from src.web.lifespans import lifespan_app
 from src.web.routers import service_router
 
 
+@pytest.fixture(autouse=True)
+def isolate_database(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Не открывать пользовательскую БД, даже если она задана в .env."""
+    monkeypatch.setenv("DATABASE_URL", "")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
 @pytest.fixture
 def settings() -> Settings:
     """Получить настройки приложения."""

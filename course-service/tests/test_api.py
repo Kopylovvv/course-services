@@ -10,6 +10,8 @@ from uuid import UUID, uuid4
 import jwt
 import pytest
 import yaml
+from alembic import command
+from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import ASGITransport, AsyncClient, MockTransport, Request, Response
@@ -22,6 +24,7 @@ from src.core.config import (
     Role,
     Settings,
     UserSettings,
+    get_settings,
 )
 from src.web.app import create_app
 from src.web.assignments import router as assignments
@@ -35,6 +38,16 @@ REPO = "https://example.org/repository"
 ARTIFACT = "https://example.org/results/report.zip"
 REVIEW = {"feedback": "Работа принята", "mark": 8.5, "status": "PASSED"}
 BASE = "/api/v1"
+
+
+@pytest.fixture(params=["memory", "sqlite"], autouse=True)
+def api_storage(request, tmp_path, monkeypatch, isolate_database):
+    """Проверить один контракт на обоих хранилищах."""
+    if request.param == "sqlite":
+        monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'api.db'}")
+        get_settings.cache_clear()
+        command.upgrade(Config("alembic.ini"), "head")
+    yield
 
 
 def token(role: Role, user: UUID, **claims: object) -> str:
@@ -538,3 +551,29 @@ def test_checker_timeout_releases_slot() -> None:
                 accepted.headers["Location"], headers=auth("student", STUDENT)
             )
             assert result.json()["status"] == status
+
+
+def test_restart_and_idempotency():
+    calls = []
+
+    def check(req):
+        calls.append(req.headers["Idempotency-Key"])
+        return Response(200, json={"review": REVIEW})
+
+    key = uuid4()
+    with TestClient(make_app(MockTransport(check))) as api:
+        course_id = course(api)
+        enroll(api, course_id)
+        task_id = assignment(api, course_id)
+        first = submit(api, task_id, key=key)
+        assert first.status_code == 201
+    with TestClient(make_app(MockTransport(check))) as api:
+        result = api.get(first.headers["Location"], headers=auth("student", STUDENT))
+        if not get_settings().database_url:
+            assert result.status_code == 404
+            return
+        duplicate = submit(api, task_id, key=key)
+        assert first.json() == duplicate.json()
+        assert calls == [first.json()["id"]]
+        assert result.json()["status"] == "COMPLETED"
+        assert result.json()["review_id"]
