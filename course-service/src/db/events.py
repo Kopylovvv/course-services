@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.application.ports import Event, Replay, Scope
+from src.application.ports import Event, Receipt, Replay, Scope
 from src.db import models as db
 
 
@@ -63,3 +63,22 @@ class Outbox:
         """Удалить обработанную запись из очереди."""
         query = delete(db.Outbox).where(db.Outbox.submission_id == submission_id)
         await self.session.execute(query)
+
+
+@dataclass
+class Inbox:
+    """События, на которые сервис уже ответил подтверждением."""
+
+    session: AsyncSession
+
+    async def get(self, event_id: UUID) -> Receipt | None:
+        """Проверить повторную доставку, в том числе после перезапуска."""
+        row = await self.session.get(db.Inbox, event_id)
+        if row is None:
+            return None
+        return Receipt(row.event_id, row.submission_id, row.digest, row.received_at)
+
+    async def add(self, receipt: Receipt) -> None:
+        """Записать идентификатор и отпечаток события в текущей транзакции."""
+        self.session.add(db.Inbox(**asdict(receipt)))
+        await self.session.flush()

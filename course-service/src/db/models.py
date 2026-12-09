@@ -170,3 +170,16 @@ class Outbox(Base):
     )
     request_id: Mapped[str] = mapped_column(String(36))
     claimed_at: Mapped[datetime | None]
+
+
+class Inbox(Base):
+    """Для каждой сдачи принимаем одно итоговое уведомление."""
+
+    __tablename__ = "inbox"
+
+    event_id: Mapped[UUID] = mapped_column(primary_key=True)
+    submission_id: Mapped[UUID] = mapped_column(
+        ForeignKey("submissions.id"), unique=True
+    )
+    digest: Mapped[str] = mapped_column(String(64))
+    received_at: Mapped[datetime]

@@ -32,7 +32,9 @@ class CheckResult(BaseModel):
 class CheckService(Protocol):  # pylint: disable=too-few-public-methods
     """Внешняя проверка кода."""
 
-    async def check(self, submission: Submission, request_id: str) -> CheckResult:
+    async def check(
+        self, submission: Submission, request_id: str
+    ) -> CheckResult | None:
         """Получить результат проверки."""
 
 
@@ -80,24 +82,30 @@ class Dispatcher:
                 update={"status": SubmissionStatus.PROCESSING, "updated_at": stamp}
             )
             await uow.submissions.save(current)
-            return event, current
+            return event, submission
 
     async def process(self, submission_id: UUID) -> None:
         """Не перезаписывать результат, если событие успел забрать другой обработчик."""
         claimed = await self.claim(submission_id)
         if claimed is None:
             return
-        event, current = claimed
+        event, previous = claimed
         try:
-            result = await self.checker.check(current, event.request_id)
+            result = await self.checker.check(previous, event.request_id)
+            if result is None:
+                # После 202 событие остаётся в очереди до прихода вебхука.
+                return
         except CheckFailed as exc:
             logger.warning(
                 "Check failed: request_id=%s error=%s", event.request_id, exc
             )
+            if previous.status == SubmissionStatus.PROCESSING:
+                # После 202 сбой повторного запроса не отменяет ожидаемый вебхук.
+                return
             result = None
         async with self.db() as uow:
             if await uow.outbox.get(submission_id) == event:
-                await finish(uow, current, result)
+                await finish(uow, previous, result)
 
     async def recover(self) -> None:
         """Подобрать события, оставшиеся после прерывания процесса."""

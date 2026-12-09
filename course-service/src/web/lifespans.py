@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager, suppress
 from typing import cast
 
 from fastapi import FastAPI
-from httpx2 import AsyncClient
+from httpx import AsyncClient
 
 from src.application.checks import Dispatcher
 from src.application.ports import UnitOfWork

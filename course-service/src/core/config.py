@@ -37,6 +37,17 @@ class CheckerSettings(BaseModel):
     concurrency: int = Field(default=2, ge=1)
     lease: float = Field(default=60, gt=0)
     poll_interval: float = Field(default=5, gt=0)
+    retries: int = Field(default=2, ge=0, le=5)
+    backoff: float = Field(default=0.1, ge=0)
+    failure_threshold: int = Field(default=3, ge=1)
+    reset_timeout: float = Field(default=30.0, gt=0)
+
+
+class WebhookSettings(BaseModel):
+    """Ключ подписи и допустимое расхождение времени в секундах."""
+
+    secret: SecretStr = Field(default_factory=lambda: SecretStr(""))
+    tolerance: int = Field(default=300, ge=0)
 
 
 class UserSettings(BaseModel):
@@ -54,6 +65,7 @@ class Settings(BaseSettings):
     database_url: str = ""
     auth: AuthSettings = Field(default_factory=AuthSettings)
     checker: CheckerSettings = Field(default_factory=CheckerSettings)
+    webhook: WebhookSettings = Field(default_factory=WebhookSettings)
     users: dict[UUID, UserSettings] = Field(default_factory=dict)
     timezone: ZoneInfo = Field(default_factory=lambda: ZoneInfo("Europe/Moscow"))
 

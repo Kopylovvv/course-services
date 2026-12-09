@@ -57,7 +57,9 @@ def error_response(request: Request, error: ApiError) -> JSONResponse:
     )
     headers = {"X-Request-ID": str(identifier)}
     if error.status == 401:
-        headers["WWW-Authenticate"] = "Bearer"
+        headers["WWW-Authenticate"] = (
+            "HMAC" if error.code == "INVALID_SIGNATURE" else "Bearer"
+        )
     return JSONResponse(
         payload.model_dump(mode="json"), status_code=error.status, headers=headers
     )

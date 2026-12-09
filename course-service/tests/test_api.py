@@ -14,7 +14,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from httpx2 import ASGITransport, AsyncClient, MockTransport, Request, Response
+from httpx import ASGITransport, AsyncClient, MockTransport, Request, Response
 from pydantic import SecretStr
 
 from src.core.config import (
@@ -78,7 +78,7 @@ def make_app(
     settings = Settings(
         app=AppSettings(),
         auth=AuthSettings(secret=SecretStr(SECRET)),
-        checker=CheckerSettings(concurrency=slots, timeout=timeout),
+        checker=CheckerSettings(concurrency=slots, timeout=timeout, retries=0),
         users={
             TEACHER: UserSettings(role="professor", full_name="Преподаватель"),
             OTHER_TEACHER: UserSettings(

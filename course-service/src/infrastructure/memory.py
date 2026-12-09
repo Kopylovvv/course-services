@@ -19,7 +19,7 @@ from generated.models import (
     Student,
     Submission,
 )
-from src.application.ports import Event, Replay, Repositories, Scope
+from src.application.ports import Event, Receipt, Replay, Repositories, Scope
 from src.core.auth import Principal
 from src.core.config import UserSettings
 
@@ -36,6 +36,7 @@ class Tables:
     reviews: dict[UUID, Review] = field(default_factory=dict)
     replays: dict[Scope, Replay] = field(default_factory=dict)
     outbox: dict[UUID, Event] = field(default_factory=dict)
+    inbox: dict[UUID, Receipt] = field(default_factory=dict)
 
     def visible(self, course: Course, actor: Principal) -> bool:
         """Отобрать курсы по преподавателю или записи студента."""
@@ -234,6 +235,21 @@ class Outbox:
         self.data.outbox.pop(submission_id, None)
 
 
+@dataclass
+class Inbox:
+    """Обработанные уведомления текущего процесса."""
+
+    data: Tables
+
+    async def get(self, event_id: UUID) -> Receipt | None:
+        """Проверить, был ли принят идентификатор события."""
+        return self.data.inbox.get(event_id)
+
+    async def add(self, receipt: Receipt) -> None:
+        """Запомнить событие после обновления сдачи."""
+        self.data.inbox[receipt.event_id] = receipt
+
+
 class MemoryDatabase:  # pylint: disable=too-few-public-methods
     """Менять копию данных и подменять оригинал только при успешном выходе."""
 
@@ -254,5 +270,6 @@ class MemoryDatabase:  # pylint: disable=too-few-public-methods
                 Reviews(data),
                 Replays(data),
                 Outbox(data),
+                Inbox(data),
             )
             self.tables = data

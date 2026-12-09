@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from fastapi import APIRouter, FastAPI
-from httpx2 import AsyncBaseTransport
+from httpx import AsyncBaseTransport
 
 from src.core.config import Settings
 from src.web.api import add_error_handlers, correlate

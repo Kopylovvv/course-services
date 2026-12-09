@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1670" height="1150" viewBox="0 0 1670 1150" role="img" aria-labelledby="title description">
   <title id="title">База данных сервиса курсов</title>
-  <desc id="description">Преподаватель ведёт курсы. Студенты записываются на курсы и отправляют решения заданий. Для каждой сдачи возможны одна запись в очереди и одна проверка.</desc>
+  <desc id="description">Преподаватель ведёт курсы. Студенты записываются на курсы и отправляют решения заданий. Для каждой сдачи возможны одна запись в очереди и одна проверка. Таблица inbox хранит принятые события.</desc>
   <style>
     text { font-family: Arial, "DejaVu Sans", sans-serif; fill:#102f48 }
     .title { font-size:34px; font-weight:700 }
@@ -94,7 +94,7 @@
     <text class="column" x="82" y="364">updated_at</text>
     <text class="type" x="394" y="364">DATETIME</text>
   </g>
-  <g id="users" transform="translate(80 522)">
+  <g id="users" transform="translate(80 613)">
     <rect class="table" width="410" height="158" rx="10"/>
     <path d="M0 46V10Q0 0 10 0H400Q410 0 410 10V46Z" fill="#133b59"/>
     <text class="name" x="17" y="31">users</text>
@@ -167,7 +167,7 @@
     <text class="column" x="82" y="300">updated_at</text>
     <text class="type" x="394" y="300">DATETIME</text>
   </g>
-  <g id="replays" transform="translate(80 806)">
+  <g id="replays" transform="translate(80 316)">
     <rect class="table" width="410" height="254" rx="10"/>
     <path d="M0 46V10Q0 0 10 0H400Q410 0 410 10V46Z" fill="#494970"/>
     <text class="name" x="17" y="31">replays</text>
@@ -191,6 +191,24 @@
     <text class="column" x="82" y="236">expires</text>
     <text class="type" x="394" y="236">DATETIME</text>
   </g>
+  <g id="inbox" transform="translate(80 870)">
+    <rect class="table" width="410" height="190" rx="10"/>
+    <path d="M0 46V10Q0 0 10 0H400Q410 0 410 10V46Z" fill="#494970"/>
+    <text class="name" x="17" y="31">inbox</text>
+    <text class="label" x="392" y="30">Входящие события</text>
+    <text class="keys" x="15" y="75">PK</text>
+    <text class="column" x="82" y="76">event_id</text>
+    <text class="type" x="394" y="76">UUID</text>
+    <rect class="row" x="1" y="86" width="408" height="32"/>
+    <text class="keys" x="15" y="107">FK UQ</text>
+    <text class="column" x="82" y="108">submission_id</text>
+    <text class="type" x="394" y="108">UUID</text>
+    <text class="column" x="82" y="140">digest</text>
+    <text class="type" x="394" y="140">VARCHAR(64)</text>
+    <rect class="row" x="1" y="150" width="408" height="32"/>
+    <text class="column" x="82" y="172">received_at</text>
+    <text class="type" x="394" y="172">DATETIME</text>
+  </g>
   <g id="outbox" transform="translate(630 902)">
     <rect class="table" width="410" height="158" rx="10"/>
     <path d="M0 46V10Q0 0 10 0H400Q410 0 410 10V46Z" fill="#494970"/>
@@ -209,28 +227,31 @@
     <path class="edge" d="M630 186H490"><title>courses.id → enrollments.course_id</title></path>
     <text class="count" x="610" y="177">1</text>
     <text class="count" x="524" y="177">0..N</text>
-    <path class="edge" d="M80 592H39Q23 592 23 576V234Q23 218 39 218H80"><title>users.id → enrollments.student_id</title></path>
-    <text class="count" x="62" y="583">1</text>
+    <path class="edge" d="M80 683H39Q23 683 23 667V234Q23 218 39 218H80"><title>users.id → enrollments.student_id</title></path>
+    <text class="count" x="62" y="674">1</text>
     <text class="count" x="55" y="209">0..N</text>
     <path class="edge" d="M1040 186H1094Q1110 186 1110 202Q1110 218 1126 218H1180"><title>courses.id → assignments.course_id</title></path>
     <text class="count" x="1060" y="177">1</text>
     <text class="count" x="1148" y="209">0..N</text>
-    <path class="edge" d="M490 592H544Q560 592 560 576V298Q560 282 576 282H630"><title>users.id → courses.teacher_id</title></path>
-    <text class="count" x="510" y="583">1</text>
+    <path class="edge" d="M490 683H521Q537 683 537 667V298Q537 282 553 282H630"><title>users.id → courses.teacher_id</title></path>
+    <text class="count" x="510" y="674">1</text>
     <text class="count" x="600" y="273">0..N</text>
-    <path class="edge" d="M490 592H630"><title>users.id → submissions.student_id</title></path>
+    <path class="edge" d="M537 608Q537 592 553 592H630"><title>users.id → submissions.student_id</title></path>
     <text class="count" x="600" y="583">0..N</text>
     <path class="edge" d="M1590 186H1630Q1646 186 1646 202V544Q1646 560 1630 560H1040"><title>assignments.id → submissions.assignment_id</title></path>
     <text class="count" x="1610" y="177">1</text>
     <text class="count" x="1073" y="551">0..N</text>
+    <path class="edge" d="M630 624H596Q580 624 580 640V956Q580 972 564 972H490"><title>submissions.id → inbox.submission_id</title></path>
+    <text class="count" x="610" y="615">1</text>
+    <text class="count" x="523" y="963">0..1</text>
     <path class="edge" d="M1040 624H1094Q1110 624 1110 640V741Q1110 757 1126 757H1180"><title>submissions.id → reviews.submission_id</title></path>
     <text class="count" x="1060" y="615">1</text>
     <text class="count" x="1150" y="748">0..1</text>
     <path class="edge" d="M1110 741V956Q1110 972 1094 972H1040"><title>submissions.id → outbox.submission_id</title></path>
     <text class="count" x="1073" y="963">0..1</text>
   </g>
-  <text x="80" y="758" class="guide">Ключ повтора включает пользователя, операцию</text>
-  <text x="80" y="782" class="guide">и значение заголовка Idempotency-Key.</text>
+  <text x="80" y="822" class="guide">Для одной сдачи сервис принимает</text>
+  <text x="80" y="846" class="guide">только одно событие с результатом проверки.</text>
   <text x="1180" y="1027" class="guide">Для сдачи допускается одна проверка</text>
   <text x="1180" y="1051" class="guide">с оценкой от 0 до 10.</text>
   <path stroke="#b7cbd6" d="M80 1092H1590"/>

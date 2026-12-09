@@ -150,6 +150,26 @@ class Outbox(Protocol):
         """Убрать обработанное событие."""
 
 
+@dataclass(frozen=True)
+class Receipt:
+    """Подтверждение обработки конкретного уведомления."""
+
+    event_id: UUID
+    submission_id: UUID
+    digest: str
+    received_at: datetime
+
+
+class Inbox(Protocol):
+    """Защита от повторной обработки входящих событий."""
+
+    async def get(self, event_id: UUID) -> Receipt | None:
+        """Найти уже принятое событие."""
+
+    async def add(self, receipt: Receipt) -> None:
+        """Сохранить подтверждение в транзакции с результатом."""
+
+
 @dataclass
 class Repositories:
     """Один набор репозиториев на транзакцию."""
@@ -162,6 +182,7 @@ class Repositories:
     reviews: Reviews
     replays: Replays
     outbox: Outbox
+    inbox: Inbox
 
 
 class UnitOfWork(Protocol):  # pylint: disable=too-few-public-methods

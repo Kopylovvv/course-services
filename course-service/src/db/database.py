@@ -14,7 +14,7 @@ from src.application.ports import Repositories
 from src.core.config import UserSettings
 from src.core.errors import conflict
 from src.db.catalog import Assignments, Courses, Enrollments, Users
-from src.db.events import Outbox, Replays
+from src.db.events import Inbox, Outbox, Replays
 from src.db.models import User
 from src.db.submissions import Reviews, Submissions
 
@@ -61,6 +61,7 @@ class SqlDatabase:
                 reviews=Reviews(session),
                 replays=Replays(session),
                 outbox=Outbox(session),
+                inbox=Inbox(session),
             )
 
     async def seed(self, users: dict[UUID, UserSettings]) -> None:

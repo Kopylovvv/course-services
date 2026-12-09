@@ -8,7 +8,7 @@ import pytest
 
 from generated.models import AssignmentCreate, CourseCreate, SubmissionCreate
 from src.application.assignments import create_assignment
-from src.application.checks import CheckResult, Dispatcher
+from src.application.checks import CheckFailed, CheckResult, Dispatcher
 from src.application.courses import create_course, enroll_student
 from src.application.ports import Post
 from src.application.submissions import create_submission, get_submission
@@ -98,3 +98,29 @@ async def test_worker_recovers_after_interruption(monkeypatch):
     assert (await get_submission(submission.id, student, db)).status == "COMPLETED"
     replay, is_new = await create_submission(payload, post, student, db)
     assert not is_new and replay == submission and not db.tables.outbox
+
+
+@pytest.mark.asyncio
+async def test_lost_callback_is_requested_again(monkeypatch):
+    db, student, post, payload = await prepare()
+    submission, _ = await create_submission(payload, post, student, db)
+    calls = []
+
+    class Checker:
+        async def check(self, item, request_id):
+            calls.append((item.id, request_id))
+            if len(calls) == 1:
+                return None
+            if len(calls) == 2:
+                raise CheckFailed("Повторный запрос не дошёл")
+            return CheckResult()
+
+    dispatcher = Dispatcher(db, Checker(), lease=10)
+    clock = submission.created_at
+    monkeypatch.setattr("src.application.checks.now", lambda: clock)
+    for expected in ("PROCESSING", "PROCESSING", "COMPLETED"):
+        await dispatcher.recover()
+        assert (await get_submission(submission.id, student, db)).status == expected
+        clock += timedelta(seconds=11)
+    assert calls == [(submission.id, post.request_id)] * 3
+    assert not db.tables.outbox
