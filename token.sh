@@ -1,8 +1,6 @@
 #!/bin/sh
-set -e
 
-role=${1:-admin}
-token=$(docker compose exec -T course-service python - "$role" <<'PY'
+exec docker compose exec -T course-service python - "${1:-admin}" <<'PY'
 from sys import argv
 from uuid import uuid4
 
@@ -14,7 +12,3 @@ role = argv[1]
 uid = uuid4() if role == "admin" else user_id(settings, role)
 print(auth(settings, uid, role)["Authorization"].removeprefix("Bearer "))
 PY
-)
-
-printf '%s' "$token" | pbcopy
-echo "токен $role скопирован, срок действия 5 минут"
