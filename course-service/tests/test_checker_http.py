@@ -14,6 +14,8 @@ from src.application.checks import CheckFailed
 from src.core.checker import Checker
 from src.core.config import CheckerSettings
 
+pytestmark = pytest.mark.integration
+
 
 def serve(sock: socket.socket) -> None:
     config = uvicorn.Config("tests.unstable:app", log_level="critical")

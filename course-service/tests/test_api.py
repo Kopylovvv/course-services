@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 from httpx import ASGITransport, AsyncClient, MockTransport, Request, Response
 from pydantic import SecretStr
 
+from src.core.checker import Checker
 from src.core.config import (
     AppSettings,
     AuthSettings,
@@ -31,6 +32,8 @@ from src.web.assignments import router as assignments
 from src.web.courses import router as courses
 from src.web.lifespans import lifespan_app
 from src.web.submissions import router as submissions
+
+pytestmark = pytest.mark.integration
 
 SECRET = "course-service-test-signing-key-with-32-bytes"
 ADMIN, TEACHER, OTHER_TEACHER, STUDENT, OTHER_STUDENT = [uuid4() for _ in range(5)]
@@ -469,9 +472,20 @@ def test_manual_review() -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("slots", [1, 2])
-async def test_checker_concurrency(slots: int) -> None:
-    active = peak = 0
+async def test_checker_concurrency(slots: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    active = peak = attempts = 0
     observed: list[str] = []
+    all_started = asyncio.Event()
+    send = Checker.send
+
+    async def tracked_send(checker: Checker, request: Request) -> Response:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 3:
+            all_started.set()
+        return await send(checker, request)
+
+    monkeypatch.setattr(Checker, "send", tracked_send)
 
     async def check(request: Request) -> Response:
         nonlocal active, peak
@@ -479,12 +493,13 @@ async def test_checker_concurrency(slots: int) -> None:
         peak = max(peak, active)
         observed.append(request.headers["X-Request-ID"])
         try:
-            await asyncio.sleep(0.03)
+            # ждём все три сдачи перед освобождением первого слота
+            await all_started.wait()
             return Response(200, json={})
         finally:
             active -= 1
 
-    app = make_app(MockTransport(check), slots=slots)
+    app = make_app(MockTransport(check), slots=slots, timeout=5)
     async with (
         lifespan_app(app),
         AsyncClient(transport=ASGITransport(app), base_url="http://test") as client,

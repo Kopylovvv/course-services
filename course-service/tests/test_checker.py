@@ -14,7 +14,7 @@ from src.application.checks import CheckFailed, CheckResult
 from src.core.checker import Checker
 from src.core.config import CheckerSettings
 
-pytestmark = pytest.mark.asyncio
+pytestmark = [pytest.mark.asyncio, pytest.mark.unit]
 
 
 @pytest.fixture

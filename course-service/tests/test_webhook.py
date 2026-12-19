@@ -28,6 +28,8 @@ from tests.test_api import (
     submit,
 )
 
+pytestmark = pytest.mark.integration
+
 PATH = "/webhooks/checker"
 KEY = b"webhook-test-secret-separate-from-auth"
 

@@ -1,0 +1,119 @@
+x-course-runtime: &course-runtime
+  image: "${COURSE_SERVICE_IMAGE:-course-service/kopylov:20261219}"
+  pull_policy: never
+  networks:
+    - backend
+  environment: &course-env
+    DATABASE_URL: "postgresql+asyncpg://course:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/course"
+    REDIS_URL: redis://redis:6379/0
+    CELERY__BROKER_URL: redis://redis:6379/1
+    CHECKER__URL: http://checker:8000/checks
+    CHECKER__POLL_INTERVAL: "${CHECKER__POLL_INTERVAL:-5}"
+
+services:
+  db:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_USER: course
+      POSTGRES_DB: course
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "course", "-d", "course"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *course-runtime
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  checker:
+    image: "${COURSE_SERVICE_IMAGE:-course-service/kopylov:20261219}"
+    pull_policy: never
+    command: ["uvicorn", "scripts.checker_stub:app", "--host", "0.0.0.0", "--port", "8000"]
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/openapi.json', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  course-service:
+    <<: *course-runtime
+    environment:
+      <<: *course-env
+      AUTH__SECRET: "${AUTH__SECRET:?Set AUTH__SECRET in .env}"
+      WEBHOOK__SECRET: "${WEBHOOK__SECRET:?Set WEBHOOK__SECRET in .env}"
+      CACHE__TTL: "${CACHE__TTL:-60}"
+      RATE_LIMIT__REQUESTS: "${RATE_LIMIT__REQUESTS:-60}"
+      RATE_LIMIT__WINDOW: "${RATE_LIMIT__WINDOW:-60}"
+      USERS: >-
+        {"7c613d3e-6ae1-4b62-810b-bd2455345624":{"role":"professor","full_name":"Преподаватель"},
+        "b767702f-e433-43f5-b201-b74185993059":{"role":"student","full_name":"Студент"}}
+    build:
+      context: ./course-service
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:${COURSE_SERVICE_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      checker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/service/', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  worker:
+    <<: *course-runtime
+    command: ["celery", "-A", "src.background:celery_app", "worker", "--loglevel=INFO", "--concurrency=1"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      checker:
+        condition: service_healthy
+    restart: on-failure
+
+  beat:
+    <<: *course-runtime
+    command: ["celery", "-A", "src.background:celery_app", "beat", "--loglevel=INFO", "--schedule=/tmp/course-celerybeat-schedule"]
+    depends_on:
+      redis:
+        condition: service_healthy
+      worker:
+        condition: service_started
+    restart: on-failure
+
+networks:
+  backend:
+
+volumes:
+  postgres-data:
+  redis-data:

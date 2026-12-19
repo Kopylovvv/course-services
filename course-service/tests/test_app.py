@@ -5,6 +5,8 @@ from importlib import import_module
 import pytest
 from fastapi.testclient import TestClient
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.mark.parametrize(
     "url_path,status,response_json",

@@ -6,6 +6,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import event, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm.exc import StaleDataError
@@ -17,6 +18,8 @@ from src.db.catalog import Assignments, Courses, Enrollments, Users
 from src.db.events import Inbox, Outbox, Replays
 from src.db.models import User
 from src.db.submissions import Reviews, Submissions
+
+_COURSE_TRANSACTION_LOCK = int.from_bytes(b"courseDB", "big")
 
 
 def enable_foreign_keys(connection: Any, _record: object) -> None:
@@ -31,7 +34,9 @@ class SqlDatabase:
     """создаёт сессию на каждую транзакцию, общий пул живёт до остановки API"""
 
     def __init__(self, url: str) -> None:
-        self.engine = create_async_engine(url)
+        backend = make_url(url).get_backend_name()
+        isolation = "READ COMMITTED" if backend == "postgresql" else None
+        self.engine = create_async_engine(url, isolation_level=isolation)
         self.sessions = async_sessionmaker(self.engine, expire_on_commit=False)
         if self.engine.dialect.name == "sqlite":
             event.listen(self.engine.sync_engine, "connect", enable_foreign_keys)
@@ -43,6 +48,12 @@ class SqlDatabase:
                 if self.engine.dialect.name == "sqlite":
                     # бронируем запись до проверки ключа и подсчёта попыток
                     await session.execute(text("BEGIN IMMEDIATE"))
+                elif self.engine.dialect.name == "postgresql":
+                    # общая блокировка API и воркеров до завершения транзакции
+                    await session.execute(
+                        text("SELECT pg_advisory_xact_lock(CAST(:key AS bigint))"),
+                        {"key": _COURSE_TRANSACTION_LOCK},
+                    )
                 yield session
         except (IntegrityError, StaleDataError) as exc:
             raise conflict("DATA_CONFLICT", "Конфликт при сохранении данных") from exc

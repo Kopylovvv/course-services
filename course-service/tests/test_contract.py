@@ -35,6 +35,7 @@ def validator(name: str) -> OAS30WriteValidator:
     )
 
 
+@pytest.mark.unit
 def test_openapi_and_all_examples() -> None:
     validate(SPEC)
     count = 0
@@ -64,6 +65,7 @@ def test_openapi_and_all_examples() -> None:
             validator(name).validate(schema["example"])
 
 
+@pytest.mark.unit
 def test_auth_idempotency_and_path_parameters() -> None:
     operation_ids = []
     assert SPEC["security"] == [{"bearerAuth": []}]
@@ -121,6 +123,7 @@ def test_auth_idempotency_and_path_parameters() -> None:
         ),
     ],
 )
+@pytest.mark.unit
 def test_invalid_payloads(name: str, payload: dict[str, Any]) -> None:
     assert list(validator(name).iter_errors(payload))
 
@@ -137,10 +140,12 @@ def test_invalid_payloads(name: str, payload: dict[str, Any]) -> None:
         ("ReviewCreate", {"feedback": "Проверено", "mark": 8.5, "status": "PASSED"}),
     ],
 )
+@pytest.mark.unit
 def test_valid_boundaries(name: str, payload: dict[str, Any]) -> None:
     validator(name).validate(payload)
 
 
+@pytest.mark.unit
 def test_client_cannot_spoof_author_or_server_fields() -> None:
     for name, extra in [
         ("SubmissionCreate", {"student_id": "b767702f-e433-43f5-b201-b74185993059"}),
@@ -153,6 +158,7 @@ def test_client_cannot_spoof_author_or_server_fields() -> None:
         assert list(validator(name).iter_errors(payload))
 
 
+@pytest.mark.unit
 def test_pagination_limits() -> None:
     for name, invalid, valid in [
         ("Limit", [0, 101, "10"], [1, 10, 100]),
@@ -165,6 +171,7 @@ def test_pagination_limits() -> None:
             check.validate(value)
 
 
+@pytest.mark.integration
 def test_generated_app() -> None:
     from generated.main import app
 

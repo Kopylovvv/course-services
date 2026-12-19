@@ -30,6 +30,8 @@ from src.db.database import SqlDatabase
 from src.db.models import Base
 from src.db.models import Course as CourseRow
 
+pytestmark = pytest.mark.integration
+
 PROF = Principal(sub=uuid4(), role="professor")
 STUDENT = Principal(sub=uuid4(), role="student")
 ADMIN = Principal(sub=uuid4(), role="admin")

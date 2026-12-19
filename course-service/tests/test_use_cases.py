@@ -16,6 +16,8 @@ from src.core.auth import Principal
 from src.core.config import UserSettings
 from src.infrastructure.memory import MemoryDatabase, Outbox
 
+pytestmark = pytest.mark.integration
+
 
 async def prepare():
     admin = Principal(sub=uuid4(), role="admin")

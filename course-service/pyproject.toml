@@ -6,6 +6,7 @@ requires-python = ">=3.14"
 dependencies = [
     "aiosqlite==0.22.1",
     "alembic==1.20.0",
+    "asyncpg>=0.31,<1",
     "celery[redis]>=5.6,<6",
     "fastapi==0.141.1",
     "httpx==0.29.0",
@@ -43,6 +44,7 @@ test = [
     "pytest==9.1.1",
     "pytest-asyncio==1.4.0",
     "pytest-cov==7.1.0",
+    "testcontainers[postgres,redis]>=4.13,<5",
 ]
 
 [tool.pytest.ini_options]
@@ -50,6 +52,8 @@ testpaths = ["tests"]
 pythonpath = ["."]
 markers = [
     "unit: isolated behavior or contract, without real infrastructure",
+    "integration: cooperating components, database or real network",
+    "containers: requires a running Docker engine",
 ]
 addopts = "-ra --strict-config --strict-markers --cov=src --cov-report=term-missing"
 

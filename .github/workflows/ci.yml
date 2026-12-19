@@ -1,0 +1,57 @@
+name: Course service CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: course-service
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.14.0"
+          python-version: "3.14"
+      - name: Install locked dependencies
+        run: uv sync --locked --group dev
+      - name: Check code and API contract
+        run: |
+          uv run --locked ruff check src scripts tests
+          uv run --locked black --check src scripts tests
+          uv run --locked isort --check-only src scripts tests
+          uv run --locked mypy src
+          uv run --locked pylint src --persistent=n
+          uv run --locked openapi-spec-validator openapi.yaml
+      - name: Run unit and integration tests
+        run: uv run --locked pytest -m 'unit or integration'
+
+  system:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Prepare local credentials
+        run: |
+          printf 'POSTGRES_PASSWORD=%s\nAUTH__SECRET=%s\nWEBHOOK__SECRET=%s\n' \
+            "$(openssl rand -hex 24)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" \
+            > "$RUNNER_TEMP/course-compose.env"
+      - name: Build and start Compose services
+        run: docker compose --env-file "$RUNNER_TEMP/course-compose.env" up --build --wait --wait-timeout 120
+      - name: Exercise submission and webhook over HTTP
+        run: docker compose --env-file "$RUNNER_TEMP/course-compose.env" exec -T course-service python -m scripts.demo --wait 40
+      - name: Verify checker accepted the submission
+        run: docker compose --env-file "$RUNNER_TEMP/course-compose.env" logs --no-color checker | grep -F '"POST /checks HTTP/1.1" 202'
+      - name: Print logs after a failure
+        if: failure()
+        run: docker compose --env-file "$RUNNER_TEMP/course-compose.env" logs --no-color
+      - name: Stop temporary services
+        if: always()
+        run: docker compose --env-file "$RUNNER_TEMP/course-compose.env" down --volumes
