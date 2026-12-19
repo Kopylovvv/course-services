@@ -1,4 +1,4 @@
-"""Права доступа и повторные запросы."""
+"""права доступа и повторные запросы"""
 
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
@@ -14,12 +14,10 @@ from src.core.errors import ApiError, conflict, forbidden, invalid
 
 
 def now() -> datetime:
-    """Время записи в UTC."""
     return datetime.now(UTC)
 
 
 async def user_for(uow: Repositories, user_id: UUID, role: Role) -> UserSettings:
-    """Проверить роль пользователя при назначении на курс."""
     user = await uow.users.get(user_id)
     if user is None:
         raise ApiError(404, "USER_NOT_FOUND", "Пользователь не найден")
@@ -29,7 +27,6 @@ async def user_for(uow: Repositories, user_id: UUID, role: Role) -> UserSettings
 
 
 async def course_for(uow: Repositories, course_id: UUID, actor: Principal) -> Course:
-    """Ограничить доступ преподавателя своими курсами, студента его записями."""
     course = await uow.courses.get(course_id)
     if course is None:
         raise ApiError(404, "COURSE_NOT_FOUND", "Курс не найден")
@@ -46,7 +43,6 @@ async def course_for(uow: Repositories, course_id: UUID, actor: Principal) -> Co
 async def assignment_for(
     uow: Repositories, assignment_id: UUID, actor: Principal
 ) -> Assignment:
-    """Проверить доступ к курсу задания."""
     assignment = await uow.assignments.get(assignment_id)
     if assignment is None:
         raise ApiError(404, "ASSIGNMENT_NOT_FOUND", "Задание не найдено")
@@ -57,7 +53,6 @@ async def assignment_for(
 async def submission_for(
     uow: Repositories, submission_id: UUID, actor: Principal
 ) -> Submission:
-    """Проверить автора сдачи или преподавателя курса."""
     submission = await uow.submissions.get(submission_id)
     if submission is None:
         raise ApiError(404, "SUBMISSION_NOT_FOUND", "Сдача не найдена")
@@ -75,7 +70,7 @@ async def once[T: BaseModel](
     model: type[T],
     create: Callable[[], Awaitable[T]],
 ) -> tuple[T, bool]:
-    """При повторе POST вернуть первоначальный ответ, даже если запись изменилась."""
+    """при повторе POST вернуть первоначальный ответ, даже если запись изменилась"""
     stamp = now()
     replay = await uow.replays.find(scope, stamp)
     if replay is not None:

@@ -1,4 +1,4 @@
-"""Доступ к данным внутри одной транзакции."""
+"""доступ к данным внутри одной транзакции"""
 
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
@@ -15,7 +15,7 @@ type Scope = tuple[UUID, str, UUID]
 
 @dataclass(frozen=True)
 class Post:
-    """Параметры запроса, по которым проверяем срок и распознаём повторы."""
+    """параметры запроса, по которым проверяем срок и распознаём повторы"""
 
     key: UUID
     today: date
@@ -24,7 +24,7 @@ class Post:
 
 @dataclass(frozen=True)
 class Replay:
-    """Снимок ответа на POST до истечения срока ключа."""
+    """снимок ответа на POST до истечения срока ключа"""
 
     payload: str
     response: str
@@ -33,7 +33,7 @@ class Replay:
 
 @dataclass(frozen=True)
 class Event:
-    """Задание на проверку с идентификатором исходного запроса."""
+    """задание на проверку с идентификатором исходного запроса"""
 
     submission_id: UUID
     request_id: str
@@ -41,118 +41,92 @@ class Event:
 
 
 class Users(Protocol):  # pylint: disable=too-few-public-methods
-    """Справочник пользователей."""
+    """справочник пользователей"""
 
-    async def get(self, user_id: UUID) -> UserSettings | None:
-        """Найти пользователя по UUID."""
+    async def get(self, user_id: UUID) -> UserSettings | None: ...
 
 
 class Courses(Protocol):
-    """Курсы с учётом прав доступа."""
+    """курсы с учётом прав доступа"""
 
-    async def get(self, course_id: UUID) -> Course | None:
-        """Получить курс."""
+    async def get(self, course_id: UUID) -> Course | None: ...
 
-    async def save(self, course: Course) -> None:
-        """Создать курс или обновить его поля."""
+    async def save(self, course: Course) -> None: ...
 
-    async def delete(self, course_id: UUID) -> None:
-        """Удалить пустой курс."""
+    async def delete(self, course_id: UUID) -> None: ...
 
-    async def visible(self, actor: Principal) -> list[Course]:
-        """Отобрать курсы пользователя."""
+    async def visible(self, actor: Principal) -> list[Course]: ...
 
-    async def has_dependents(self, course_id: UUID) -> bool:
-        """Есть ли записи студентов или задания."""
+    async def has_dependents(self, course_id: UUID) -> bool: ...
 
 
 class Enrollments(Protocol):
-    """Записи студентов на курсы."""
+    """записи студентов на курсы"""
 
-    async def students(self, course_id: UUID) -> list[Student]:
-        """Получить список студентов курса."""
+    async def students(self, course_id: UUID) -> list[Student]: ...
 
-    async def exists(self, course_id: UUID, student_id: UUID) -> bool:
-        """Проверить запись студента на курс."""
+    async def exists(self, course_id: UUID, student_id: UUID) -> bool: ...
 
-    async def add(self, enrollment: Enrollment) -> None:
-        """Добавить запись на курс."""
+    async def add(self, enrollment: Enrollment) -> None: ...
 
-    async def remove(self, course_id: UUID, student_id: UUID) -> bool:
-        """Удалить запись и сообщить, существовала ли она."""
+    async def remove(self, course_id: UUID, student_id: UUID) -> bool: ...
 
 
 class Assignments(Protocol):
-    """Задания курсов."""
+    """задания курсов"""
 
-    async def get(self, assignment_id: UUID) -> Assignment | None:
-        """Найти задание."""
+    async def get(self, assignment_id: UUID) -> Assignment | None: ...
 
-    async def save(self, assignment: Assignment) -> None:
-        """Создать или изменить задание."""
+    async def save(self, assignment: Assignment) -> None: ...
 
-    async def delete(self, assignment_id: UUID) -> None:
-        """Удалить задание без сдач."""
+    async def delete(self, assignment_id: UUID) -> None: ...
 
-    async def visible(self, actor: Principal) -> list[Assignment]:
-        """Выбрать задания с учётом прав на курсы."""
+    async def visible(self, actor: Principal) -> list[Assignment]: ...
 
 
 class Submissions(Protocol):
-    """Решения и подсчёт попыток."""
+    """решения и подсчёт попыток"""
 
-    async def get(self, submission_id: UUID) -> Submission | None:
-        """Найти сдачу вместе с идентификатором проверки."""
+    async def get(self, submission_id: UUID) -> Submission | None: ...
 
-    async def save(self, submission: Submission) -> None:
-        """Принять сдачу или обновить её статус."""
+    async def save(self, submission: Submission) -> None: ...
 
-    async def attempts(self, assignment_id: UUID, student_id: UUID) -> int:
-        """Сосчитать попытки студента."""
+    async def attempts(self, assignment_id: UUID, student_id: UUID) -> int: ...
 
-    async def max_attempts(self, assignment_id: UUID) -> int:
-        """Найти максимум попыток среди студентов, по умолчанию ноль."""
+    async def max_attempts(self, assignment_id: UUID) -> int: ...
 
 
 class Reviews(Protocol):
-    """Оценки по сдачам."""
+    """оценки по сдачам"""
 
-    async def get(self, submission_id: UUID) -> Review | None:
-        """Найти проверку по сдаче."""
+    async def get(self, submission_id: UUID) -> Review | None: ...
 
-    async def save(self, review: Review) -> None:
-        """Записать отзыв и оценку."""
+    async def save(self, review: Review) -> None: ...
 
 
 class Replays(Protocol):
-    """Сохранённые ответы на POST."""
+    """сохранённые ответы на POST"""
 
-    async def find(self, scope: Scope, at: datetime) -> Replay | None:
-        """Найти ответ, пока действует ключ."""
+    async def find(self, scope: Scope, at: datetime) -> Replay | None: ...
 
-    async def save(self, scope: Scope, replay: Replay) -> None:
-        """Запомнить исходное тело и результат."""
+    async def save(self, scope: Scope, replay: Replay) -> None: ...
 
 
 class Outbox(Protocol):
-    """События проверки, записанные вместе со сдачей."""
+    """события проверки, записанные вместе со сдачей"""
 
-    async def save(self, event: Event) -> None:
-        """Добавить событие или обновить время начала обработки."""
+    async def save(self, event: Event) -> None: ...
 
-    async def get(self, submission_id: UUID) -> Event | None:
-        """Найти событие для сдачи."""
+    async def get(self, submission_id: UUID) -> Event | None: ...
 
-    async def pending(self, before: datetime) -> list[UUID]:
-        """Выбрать новые события и те, обработка которых прервалась."""
+    async def pending(self, before: datetime) -> list[UUID]: ...
 
-    async def remove(self, submission_id: UUID) -> None:
-        """Убрать обработанное событие."""
+    async def remove(self, submission_id: UUID) -> None: ...
 
 
 @dataclass(frozen=True)
 class Receipt:
-    """Подтверждение обработки конкретного уведомления."""
+    """подтверждение обработки конкретного уведомления"""
 
     event_id: UUID
     submission_id: UUID
@@ -161,18 +135,16 @@ class Receipt:
 
 
 class Inbox(Protocol):
-    """Защита от повторной обработки входящих событий."""
+    """защита от повторной обработки входящих событий"""
 
-    async def get(self, event_id: UUID) -> Receipt | None:
-        """Найти уже принятое событие."""
+    async def get(self, event_id: UUID) -> Receipt | None: ...
 
-    async def add(self, receipt: Receipt) -> None:
-        """Сохранить подтверждение в транзакции с результатом."""
+    async def add(self, receipt: Receipt) -> None: ...
 
 
 @dataclass
 class Repositories:
-    """Один набор репозиториев на транзакцию."""
+    """один набор репозиториев на транзакцию"""
 
     users: Users
     courses: Courses
@@ -186,6 +158,6 @@ class Repositories:
 
 
 class UnitOfWork(Protocol):  # pylint: disable=too-few-public-methods
-    """При выходе сохранить все изменения либо отменить их при исключении."""
+    """при выходе сохранить все изменения либо отменить их при исключении"""
 
     def __call__(self) -> AbstractAsyncContextManager[Repositories]: ...

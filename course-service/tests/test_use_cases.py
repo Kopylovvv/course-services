@@ -1,4 +1,4 @@
-"""Сценарии без FastAPI, сетевых запросов и базы данных."""
+"""сценарии без FastAPI, сетевых запросов и базы данных"""
 
 import asyncio
 from datetime import date, timedelta

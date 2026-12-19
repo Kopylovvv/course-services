@@ -1,4 +1,4 @@
-"""Создание веб-приложения."""
+"""создание веб-приложения"""
 
 from collections.abc import Iterable
 from typing import Any
@@ -17,11 +17,12 @@ def create_app(
     checker_transport: AsyncBaseTransport | None = None,
     **params: Any,
 ) -> FastAPI:
-    """Создать приложение и подключить роутеры."""
+    """создать приложение и подключить роутеры"""
     app_params = {**settings.app.model_dump(), **params}
     app = FastAPI(generate_unique_id_function=lambda route: route.name, **app_params)
     app.state.settings = settings
     app.state.checker_transport = checker_transport
+    app.state.redis_state = None
     app.middleware("http")(correlate)
     add_error_handlers(app)
     for router in routers:

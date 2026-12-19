@@ -1,4 +1,4 @@
-"""Служебные HTTP-маршруты."""
+"""служебные HTTP-маршруты"""
 
 from fastapi import APIRouter
 
@@ -17,5 +17,5 @@ service_router = APIRouter(
     "/", description="Service info route", response_model=ServiceInfo, status_code=200
 )
 def info() -> ServiceInfo:
-    """Вернуть состояние сервиса."""
+    """вернуть состояние сервиса"""
     return get_service_info()

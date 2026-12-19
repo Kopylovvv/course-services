@@ -28,25 +28,25 @@ info:
 
     | Метод | Адрес | Успех | Ошибки |
     | --- | --- | --- | --- |
-    | POST | /api/v1/courses | 201 | 401, 403, 404, 409, 422, 500 |
-    | GET | /api/v1/courses | 200 | 401, 403, 422, 500 |
-    | GET | /api/v1/courses/{course_id} | 200 | 401, 403, 404, 422, 500 |
-    | PATCH | /api/v1/courses/{course_id} | 200 | 401, 403, 404, 422, 500 |
-    | DELETE | /api/v1/courses/{course_id} | 204 | 401, 403, 404, 409, 422, 500 |
-    | POST | /api/v1/assignments | 201 | 401, 403, 404, 409, 422, 500 |
-    | GET | /api/v1/assignments | 200 | 401, 403, 422, 500 |
-    | GET | /api/v1/assignments/{assignment_id} | 200 | 401, 403, 404, 422, 500 |
-    | PATCH | /api/v1/assignments/{assignment_id} | 200 | 401, 403, 404, 409, 422, 500 |
-    | DELETE | /api/v1/assignments/{assignment_id} | 204 | 401, 403, 404, 409, 422, 500 |
-    | POST | /api/v1/submissions | 201 | 401, 403, 404, 409, 422, 500 |
-    | GET | /api/v1/submissions/{submission_id} | 200 | 401, 403, 404, 422, 500 |
-    | GET | /api/v1/submissions/{submission_id}/artifacts | 200 | 401, 403, 404, 409, 422, 500 |
-    | POST | /api/v1/submissions/{submission_id}/review | 201 | 401, 403, 404, 409, 422, 500 |
-    | GET | /api/v1/submissions/{submission_id}/review | 200 | 401, 403, 404, 422, 500 |
-    | PATCH | /api/v1/submissions/{submission_id}/review | 200 | 401, 403, 404, 409, 422, 500 |
-    | GET | /api/v1/courses/{course_id}/students | 200 | 401, 403, 404, 422, 500 |
-    | POST | /api/v1/courses/{course_id}/students/{student_id} | 201 | 401, 403, 404, 409, 422, 500 |
-    | DELETE | /api/v1/courses/{course_id}/students/{student_id} | 204 | 401, 403, 404, 422, 500 |
+    | POST | /api/v1/courses | 201 | 401, 403, 404, 409, 422, 429, 500 |
+    | GET | /api/v1/courses | 200 | 401, 403, 422, 429, 500 |
+    | GET | /api/v1/courses/{course_id} | 200 | 401, 403, 404, 422, 429, 500 |
+    | PATCH | /api/v1/courses/{course_id} | 200 | 401, 403, 404, 422, 429, 500 |
+    | DELETE | /api/v1/courses/{course_id} | 204 | 401, 403, 404, 409, 422, 429, 500 |
+    | POST | /api/v1/assignments | 201 | 401, 403, 404, 409, 422, 429, 500 |
+    | GET | /api/v1/assignments | 200 | 401, 403, 422, 429, 500 |
+    | GET | /api/v1/assignments/{assignment_id} | 200 | 401, 403, 404, 422, 429, 500 |
+    | PATCH | /api/v1/assignments/{assignment_id} | 200 | 401, 403, 404, 409, 422, 429, 500 |
+    | DELETE | /api/v1/assignments/{assignment_id} | 204 | 401, 403, 404, 409, 422, 429, 500 |
+    | POST | /api/v1/submissions | 201 | 401, 403, 404, 409, 422, 429, 500 |
+    | GET | /api/v1/submissions/{submission_id} | 200 | 401, 403, 404, 422, 429, 500 |
+    | GET | /api/v1/submissions/{submission_id}/artifacts | 200 | 401, 403, 404, 409, 422, 429, 500 |
+    | POST | /api/v1/submissions/{submission_id}/review | 201 | 401, 403, 404, 409, 422, 429, 500 |
+    | GET | /api/v1/submissions/{submission_id}/review | 200 | 401, 403, 404, 422, 429, 500 |
+    | PATCH | /api/v1/submissions/{submission_id}/review | 200 | 401, 403, 404, 409, 422, 429, 500 |
+    | GET | /api/v1/courses/{course_id}/students | 200 | 401, 403, 404, 422, 429, 500 |
+    | POST | /api/v1/courses/{course_id}/students/{student_id} | 201 | 401, 403, 404, 409, 422, 429, 500 |
+    | DELETE | /api/v1/courses/{course_id}/students/{student_id} | 204 | 401, 403, 404, 422, 429, 500 |
 servers:
   - url: http://127.0.0.1:8888
     description: Локальная разработка
@@ -103,6 +103,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       parameters:
@@ -128,6 +130,12 @@ paths:
       responses:
         "200":
           description: Список курсов.
+          headers:
+            X-Cache:
+              description: Попадание, промах или пропуск кеша каталога.
+              schema:
+                type: string
+                enum: [HIT, MISS, BYPASS]
           content:
             application/json:
               schema:
@@ -151,6 +159,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       x-access-scope: "admin: все объекты; professor: свой курс; student: курс, на который записан."
@@ -193,6 +203,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       x-access-scope: "admin: все объекты; professor: свой курс; student: курс, на который записан."
@@ -224,6 +236,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       x-access-scope: "admin: все объекты; professor: свой курс; student: курс, на который записан."
@@ -258,6 +272,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       parameters:
@@ -296,6 +312,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       x-access-scope: "admin: все объекты; professor: свой курс; student: курс, на который записан."
@@ -340,6 +358,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       x-access-scope: "admin: все объекты; professor: свой курс; student: курс, на который записан."
@@ -379,6 +399,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       x-access-scope: "admin: все объекты; professor: свой курс; student: курс, на который записан."
@@ -412,6 +434,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       x-access-scope: "admin: все объекты; professor: свой курс; student: курс, на который записан."
@@ -445,6 +469,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       x-access-scope: "admin: все объекты; professor: свой курс; student: курс, на который записан."
@@ -495,6 +521,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       x-access-scope: "student: только собственная сдача задания курса, на который записан."
@@ -532,6 +560,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       x-access-scope: "admin: все; professor: свой курс; student: автор сдачи."
@@ -566,6 +596,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       x-access-scope: "professor: свой курс; student: автор сдачи."
@@ -615,6 +647,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       x-access-scope: "professor: свой курс."
@@ -651,6 +685,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       x-access-scope: "professor: свой курс; student: автор сдачи."
@@ -684,6 +720,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       x-access-scope: "professor: свой курс."
@@ -722,6 +760,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       x-access-scope: "admin: все; professor: свой курс."
@@ -764,6 +804,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       parameters:
@@ -791,6 +833,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalError"
       parameters:
@@ -1527,6 +1571,18 @@ components:
                   status: 422
                   path: /api/v1/courses/550e8400-e29b-41d4-a716-446655440000
                   request_id: 03a09ba9-32e6-41c8-a5ec-f57cb8bbda52
+    TooManyRequests:
+      description: Превышен лимит запросов пользователя при включённом Redis.
+      headers:
+        Retry-After:
+          description: Сколько секунд осталось до конца текущего окна.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
     InternalError:
       description: "INTERNAL_ERROR: Внутренняя ошибка сервера"
       content:

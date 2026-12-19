@@ -1,4 +1,4 @@
-"""Ручная и автоматическая проверка решений."""
+"""ручная и автоматическая проверка решений"""
 
 from datetime import date
 from uuid import UUID, uuid4
@@ -19,7 +19,6 @@ from src.core.errors import ApiError, conflict
 
 
 async def check_time(uow: Repositories, submission: Submission, today: date) -> None:
-    """Преподаватель может выставить оценку после дедлайна и обработки сдачи."""
     assignment = await uow.assignments.get(submission.assignment_id)
     if (
         assignment is None
@@ -33,7 +32,6 @@ async def check_time(uow: Repositories, submission: Submission, today: date) -> 
 
 
 async def review_for(uow: Repositories, submission_id: UUID) -> Review:
-    """Получить сохранённую проверку."""
     review = await uow.reviews.get(submission_id)
     if review is None:
         raise ApiError(404, "REVIEW_NOT_FOUND", "Проверка не найдена")
@@ -43,7 +41,7 @@ async def review_for(uow: Repositories, submission_id: UUID) -> Review:
 async def add_review(
     uow: Repositories, submission: Submission, payload: ReviewCreate, kind: ReviewType
 ) -> Review:
-    """Связать сдачу с новой проверкой."""
+    """связать сдачу с новой проверкой"""
     stamp = now()
     review = Review(
         id=uuid4(),
@@ -69,7 +67,7 @@ async def create_review(
     actor: Principal,
     db: UnitOfWork,
 ) -> Review:
-    """Проверить срок и не допустить второй оценки за одну сдачу."""
+    """проверить срок и не допустить второй оценки за одну сдачу"""
     actor.require("professor")
     async with db() as uow:
         submission = await submission_for(uow, submission_id, actor)
@@ -92,7 +90,6 @@ async def create_review(
 
 
 async def get_review(submission_id: UUID, actor: Principal, db: UnitOfWork) -> Review:
-    """Получить оценку от имени студента или преподавателя."""
     actor.require("professor", "student")
     async with db() as uow:
         await submission_for(uow, submission_id, actor)
@@ -106,7 +103,7 @@ async def patch_review(
     db: UnitOfWork,
     today: date,
 ) -> Review:
-    """После правки преподавателем проверка считается ручной."""
+    """после правки преподавателем проверка считается ручной"""
     actor.require("professor")
     changes = patch_fields(payload)
     async with db() as uow:

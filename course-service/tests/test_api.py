@@ -1,4 +1,4 @@
-"""Проверки API курсов и обработки сдач."""
+"""проверки API курсов и обработки сдач"""
 
 import asyncio
 import json
@@ -42,7 +42,6 @@ BASE = "/api/v1"
 
 @pytest.fixture(params=["memory", "sqlite"], autouse=True)
 def api_storage(request, tmp_path, monkeypatch, isolate_database):
-    """Проверить один контракт на обоих хранилищах."""
     if request.param == "sqlite":
         monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'api.db'}")
         get_settings.cache_clear()

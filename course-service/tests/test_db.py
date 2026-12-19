@@ -1,4 +1,4 @@
-"""Проверки на временных файлах SQLite."""
+"""проверки на временных файлах SQLite"""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -36,7 +36,6 @@ ADMIN = Principal(sub=uuid4(), role="admin")
 
 
 def test_migrations(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Вернуться к пустой базе и восстановить схему только из миграций."""
     file = tmp_path / "alembic.db"
     url = f"sqlite+aiosqlite:///{file}"
     monkeypatch.setenv("DATABASE_URL", url)
@@ -216,7 +215,6 @@ async def test_concurrent_replays(database: SqlDatabase) -> None:
 
 @pytest.mark.asyncio
 async def test_n_plus_one(database: SqlDatabase) -> None:
-    """Сравнить число запросов для одних и тех же четырёх курсов."""
     for _ in range(4):
         await seed_course(database)
     statements = []

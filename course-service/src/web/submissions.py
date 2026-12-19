@@ -1,4 +1,4 @@
-"""Сдачи, артефакты и проверки."""
+"""сдачи, артефакты и проверки"""
 
 from typing import cast
 from uuid import UUID
@@ -16,6 +16,7 @@ from generated.models import (
 )
 from src.application import reviews, submissions
 from src.application.checks import Dispatcher
+from src.core.config import Settings
 from src.web.api import (
     API_ERRORS,
     CONFLICT,
@@ -46,7 +47,7 @@ async def create_submission(
     request: Request,
     background: BackgroundTasks,
 ) -> JSONResponse:
-    """Принять решение на проверку."""
+    """принять решение на проверку"""
     dispatcher = cast(Dispatcher, request.app.state.dispatcher)
     submission, is_new = await submissions.create_submission(
         payload,
@@ -54,14 +55,15 @@ async def create_submission(
         actor,
         dispatcher.db,
     )
-    if is_new:
+    settings = cast(Settings, request.app.state.settings)
+    if is_new and not settings.distributed_checks:
         background.add_task(dispatcher.process, submission.id)
     return created(submission, f"/api/v1/submissions/{submission.id}")
 
 
 @router.get("/{submission_id}", responses=NOT_FOUND)
 async def get_submission(submission_id: UUID, actor: Actor, db: Database) -> Submission:
-    """Вернуть сдачу."""
+    """вернуть сдачу"""
     return await submissions.get_submission(submission_id, actor, db)
 
 
@@ -69,7 +71,7 @@ async def get_submission(submission_id: UUID, actor: Actor, db: Database) -> Sub
 async def get_submission_artifacts(
     submission_id: UUID, actor: Actor, db: Database
 ) -> Artifacts:
-    """Вернуть ссылку на результаты проверки."""
+    """вернуть ссылку на результаты проверки"""
     return await submissions.get_artifacts(submission_id, actor, db)
 
 
@@ -87,7 +89,7 @@ async def create_submission_review(
     actor: Actor,
     db: Database,
 ) -> JSONResponse:
-    """Создать ручную проверку."""
+    """создать ручную проверку"""
     review = await reviews.create_review(submission_id, payload, post, actor, db)
     return created(review, f"/api/v1/submissions/{submission_id}/review")
 
@@ -96,7 +98,7 @@ async def create_submission_review(
 async def get_submission_review(
     submission_id: UUID, actor: Actor, db: Database
 ) -> Review:
-    """Вернуть результат проверки."""
+    """вернуть результат проверки"""
     return await reviews.get_review(submission_id, actor, db)
 
 
@@ -106,5 +108,5 @@ async def get_submission_review(
 async def patch_submission_review(
     submission_id: UUID, payload: ReviewPatch, actor: Actor, db: Database, today: Today
 ) -> Review:
-    """Изменить проверку и отметить её как ручную."""
+    """изменить проверку и отметить её как ручную"""
     return await reviews.patch_review(submission_id, payload, actor, db, today)

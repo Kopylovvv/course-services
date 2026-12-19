@@ -1,4 +1,4 @@
-"""Одна SQL-транзакция на вызов сценария."""
+"""одна SQL-транзакция на вызов сценария"""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -20,7 +20,6 @@ from src.db.submissions import Reviews, Submissions
 
 
 def enable_foreign_keys(connection: Any, _record: object) -> None:
-    """SQLite по умолчанию не проверяет внешние ключи."""
     cursor = connection.cursor()
     try:
         cursor.execute("PRAGMA foreign_keys=ON")
@@ -29,7 +28,7 @@ def enable_foreign_keys(connection: Any, _record: object) -> None:
 
 
 class SqlDatabase:
-    """Создаёт сессию на каждую транзакцию, общий пул живёт до остановки API."""
+    """создаёт сессию на каждую транзакцию, общий пул живёт до остановки API"""
 
     def __init__(self, url: str) -> None:
         self.engine = create_async_engine(url)
@@ -42,7 +41,7 @@ class SqlDatabase:
         try:
             async with self.sessions.begin() as session:
                 if self.engine.dialect.name == "sqlite":
-                    # Бронируем запись до проверки ключа и подсчёта попыток.
+                    # бронируем запись до проверки ключа и подсчёта попыток
                     await session.execute(text("BEGIN IMMEDIATE"))
                 yield session
         except (IntegrityError, StaleDataError) as exc:
@@ -50,7 +49,6 @@ class SqlDatabase:
 
     @asynccontextmanager
     async def __call__(self) -> AsyncIterator[Repositories]:
-        """Сохранить изменения всех репозиториев вместе или откатить их."""
         async with self._transaction() as session:
             yield Repositories(
                 users=Users(session),
@@ -65,11 +63,9 @@ class SqlDatabase:
             )
 
     async def seed(self, users: dict[UUID, UserSettings]) -> None:
-        """Обновить справочник при запуске, сохранив связи с курсами."""
         async with self._transaction() as session:
             for user_id, user in users.items():
                 await session.merge(User(id=user_id, **user.model_dump()))
 
     async def close(self) -> None:
-        """Закрыть пул соединений."""
         await self.engine.dispose()

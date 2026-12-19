@@ -1,4 +1,4 @@
-"""Операции с заданиями."""
+"""операции с заданиями"""
 
 from typing import Annotated
 from uuid import UUID
@@ -42,7 +42,7 @@ async def create_assignment(
     actor: Actor,
     db: Database,
 ) -> JSONResponse:
-    """Создать задание курса."""
+    """создать задание курса"""
     assignment = await assignments.create_assignment(payload, key, actor, db)
     return created(assignment, f"/api/v1/assignments/{assignment.id}")
 
@@ -51,13 +51,13 @@ async def create_assignment(
 async def list_assignments(
     query: Annotated[AssignmentsQuery, Query()], actor: Actor, db: Database
 ) -> AssignmentsPage:
-    """Вернуть доступные задания."""
+    """вернуть доступные задания"""
     return await assignments.list_assignments(query, actor, db)
 
 
 @router.get("/{assignment_id}", responses=NOT_FOUND)
 async def get_assignment(assignment_id: UUID, actor: Actor, db: Database) -> Assignment:
-    """Вернуть задание."""
+    """вернуть задание"""
     return await assignments.get_assignment(assignment_id, actor, db)
 
 
@@ -65,11 +65,11 @@ async def get_assignment(assignment_id: UUID, actor: Actor, db: Database) -> Ass
 async def patch_assignment(
     assignment_id: UUID, payload: AssignmentPatch, actor: Actor, db: Database
 ) -> Assignment:
-    """Изменить поля задания."""
+    """изменить поля задания"""
     return await assignments.patch_assignment(assignment_id, payload, actor, db)
 
 
 @router.delete("/{assignment_id}", status_code=204, responses=NOT_FOUND | CONFLICT)
 async def delete_assignment(assignment_id: UUID, actor: Actor, db: Database) -> None:
-    """Удалить задание без сдач."""
+    """удалить задание без сдач"""
     await assignments.delete_assignment(assignment_id, actor, db)

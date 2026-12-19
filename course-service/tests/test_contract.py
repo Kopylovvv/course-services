@@ -1,4 +1,4 @@
-"""Проверки контракта, примеров и граничных значений лабораторной № 2."""
+"""проверки контракта, примеров и граничных значений лабораторной № 2"""
 
 from copy import deepcopy
 from pathlib import Path
@@ -15,7 +15,6 @@ SPEC = yaml.safe_load((ROOT / "openapi.yaml").read_text(encoding="utf-8"))
 
 
 def expand(value: Any) -> Any:
-    """Разрешить локальные ссылки для проверки отдельных схем."""
     if isinstance(value, list):
         return [expand(item) for item in value]
     if isinstance(value, dict):
@@ -30,7 +29,6 @@ def expand(value: Any) -> Any:
 
 
 def validator(name: str) -> OAS30WriteValidator:
-    """Получить валидатор входной схемы с проверкой форматов."""
     return OAS30WriteValidator(
         expand(SPEC["components"]["schemas"][name]),
         format_checker=OAS30WriteValidator.FORMAT_CHECKER,
@@ -38,7 +36,6 @@ def validator(name: str) -> OAS30WriteValidator:
 
 
 def test_openapi_and_all_examples() -> None:
-    """Спецификация и каждый пример запроса/ответа соответствуют схемам."""
     validate(SPEC)
     count = 0
     for path in SPEC["paths"].values():
@@ -68,7 +65,6 @@ def test_openapi_and_all_examples() -> None:
 
 
 def test_auth_idempotency_and_path_parameters() -> None:
-    """Все операции защищены, POST имеет ключ, шаблоны имеют UUID-параметры."""
     operation_ids = []
     assert SPEC["security"] == [{"bearerAuth": []}]
     for path, methods in SPEC["paths"].items():
@@ -126,7 +122,6 @@ def test_auth_idempotency_and_path_parameters() -> None:
     ],
 )
 def test_invalid_payloads(name: str, payload: dict[str, Any]) -> None:
-    """Отклонить пустые PATCH, null, неправильные типы, UUID и границы."""
     assert list(validator(name).iter_errors(payload))
 
 
@@ -143,12 +138,10 @@ def test_invalid_payloads(name: str, payload: dict[str, Any]) -> None:
     ],
 )
 def test_valid_boundaries(name: str, payload: dict[str, Any]) -> None:
-    """Принять границы диапазонов, дробную оценку и удаление ссылки."""
     validator(name).validate(payload)
 
 
 def test_client_cannot_spoof_author_or_server_fields() -> None:
-    """Клиент не задаёт чужого автора или серверные поля."""
     for name, extra in [
         ("SubmissionCreate", {"student_id": "b767702f-e433-43f5-b201-b74185993059"}),
         ("SubmissionCreate", {"status": "COMPLETED"}),
@@ -161,7 +154,6 @@ def test_client_cannot_spoof_author_or_server_fields() -> None:
 
 
 def test_pagination_limits() -> None:
-    """Проверить границы query-параметров независимо от тела запроса."""
     for name, invalid, valid in [
         ("Limit", [0, 101, "10"], [1, 10, 100]),
         ("Offset", [-1, "0"], [0, 100]),
@@ -174,7 +166,6 @@ def test_pagination_limits() -> None:
 
 
 def test_generated_app() -> None:
-    """Приложение импортируется, документация и все маршруты доступны."""
     from generated.main import app
 
     with TestClient(app) as client:

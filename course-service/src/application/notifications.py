@@ -1,4 +1,4 @@
-"""Фиксация итоговых уведомлений сервиса проверки."""
+"""фиксация итоговых уведомлений сервиса проверки"""
 
 from hashlib import sha256
 from typing import Literal
@@ -14,7 +14,7 @@ from src.core.errors import ApiError, conflict
 
 
 class Completed(CheckResult):
-    """Успешная обработка, которая может включать автоматическую оценку."""
+    """успешная обработка, которая может включать автоматическую оценку"""
 
     status: Literal["COMPLETED"]
     submission_id: UUID
@@ -22,7 +22,7 @@ class Completed(CheckResult):
 
 
 class Failed(BaseModel):
-    """Ошибка обработки без оценки и артефактов."""
+    """ошибка обработки без оценки и артефактов"""
 
     model_config = ConfigDict(extra="forbid")
     status: Literal["FAILED"]
@@ -31,7 +31,7 @@ class Failed(BaseModel):
 
 
 async def receive(event: Completed | Failed, db: UnitOfWork) -> None:
-    """Отвечать на повторы без повторного изменения сдачи."""
+    """отвечать на повторы без повторного изменения сдачи"""
     digest = sha256(event.model_dump_json().encode()).hexdigest()
     async with db() as uow:
         previous = await uow.inbox.get(event.event_id)

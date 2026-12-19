@@ -1,4 +1,4 @@
-"""Подпись уведомлений от сервиса проверки."""
+"""подпись уведомлений от сервиса проверки"""
 
 import hmac
 import re
@@ -12,7 +12,6 @@ from src.core.errors import ApiError
 
 
 def sign_webhook(secret: bytes, timestamp: str, body: bytes) -> str:
-    """Подписать время отправки и исходные байты тела запроса."""
     message = timestamp.encode("ascii") + b"." + body
     return "sha256=" + hmac.digest(secret, message, "sha256").hex()
 
@@ -28,7 +27,7 @@ async def verify_webhook(
         Header(alias="X-Signature", description="sha256= и HMAC-SHA256 в hex"),
     ] = None,
 ) -> None:
-    """Проверить подпись и срок действия уведомления."""
+    """проверить подпись и срок действия уведомления"""
     settings = cast(Settings, request.app.state.settings).webhook
     secret = settings.secret.get_secret_value().encode()
     if len(secret) < 32:

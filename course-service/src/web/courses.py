@@ -1,9 +1,9 @@
-"""Курсы и запись студентов."""
+"""курсы и запись студентов"""
 
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 from fastapi.responses import JSONResponse
 
 from generated.models import (
@@ -24,6 +24,7 @@ from src.web.api import (
     Actor,
     Database,
     IdempotencyKey,
+    RedisResources,
     created,
 )
 
@@ -38,38 +39,65 @@ async def create_course(
     key: IdempotencyKey,
     actor: Actor,
     db: Database,
+    cache: RedisResources,
 ) -> JSONResponse:
-    """Создать курс."""
+    """создать курс"""
     course = await courses.create_course(payload, key, actor, db)
+    if cache is not None:
+        await cache.invalidate_catalog()
     return created(course, f"/api/v1/courses/{course.id}")
 
 
-@router.get("")
+@router.get(
+    "", responses={200: {"headers": {"X-Cache": {"schema": {"type": "string"}}}}}
+)
 async def list_courses(
-    query: Annotated[CoursesQuery, Query()], actor: Actor, db: Database
+    query: Annotated[CoursesQuery, Query()],
+    actor: Actor,
+    db: Database,
+    cache: RedisResources,
+    response: Response,
 ) -> CoursesPage:
-    """Вернуть доступные курсы."""
-    return await courses.list_courses(query, actor, db)
+    """вернуть доступные курсы с кешем для общего каталога администратора"""
+    if cache is None or actor.role != "admin":
+        response.headers["X-Cache"] = "BYPASS"
+        return await courses.list_courses(query, actor, db)
+    page, status = await cache.catalog(
+        query, lambda: courses.list_courses(query, actor, db)
+    )
+    response.headers["X-Cache"] = status
+    return page
 
 
 @router.get("/{course_id}", responses=NOT_FOUND)
 async def get_course(course_id: UUID, actor: Actor, db: Database) -> Course:
-    """Вернуть курс."""
+    """вернуть курс"""
     return await courses.get_course(course_id, actor, db)
 
 
 @router.patch("/{course_id}", responses=NOT_FOUND)
 async def patch_course(
-    course_id: UUID, payload: CoursePatch, actor: Actor, db: Database
+    course_id: UUID,
+    payload: CoursePatch,
+    actor: Actor,
+    db: Database,
+    cache: RedisResources,
 ) -> Course:
-    """Изменить поля курса."""
-    return await courses.patch_course(course_id, payload, actor, db)
+    """изменить поля курса"""
+    course = await courses.patch_course(course_id, payload, actor, db)
+    if cache is not None:
+        await cache.invalidate_catalog()
+    return course
 
 
 @router.delete("/{course_id}", status_code=204, responses=NOT_FOUND | CONFLICT)
-async def delete_course(course_id: UUID, actor: Actor, db: Database) -> None:
-    """Удалить пустой курс."""
+async def delete_course(
+    course_id: UUID, actor: Actor, db: Database, cache: RedisResources
+) -> None:
+    """удалить пустой курс"""
     await courses.delete_course(course_id, actor, db)
+    if cache is not None:
+        await cache.invalidate_catalog()
 
 
 @router.get("/{course_id}/students", responses=NOT_FOUND)
@@ -79,7 +107,7 @@ async def list_course_students(
     actor: Actor,
     db: Database,
 ) -> StudentsPage:
-    """Вернуть студентов курса."""
+    """вернуть студентов курса"""
     return await courses.list_course_students(course_id, query, actor, db)
 
 
@@ -96,7 +124,7 @@ async def enroll_student(
     actor: Actor,
     db: Database,
 ) -> JSONResponse:
-    """Записать студента на курс."""
+    """записать студента на курс"""
     enrollment = await courses.enroll_student(course_id, student_id, key, actor, db)
     return created(enrollment, f"/api/v1/courses/{course_id}/students/{student_id}")
 
@@ -107,5 +135,5 @@ async def enroll_student(
 async def unenroll_student(
     course_id: UUID, student_id: UUID, actor: Actor, db: Database
 ) -> None:
-    """Убрать студента из списка курса."""
+    """убрать студента из списка курса"""
     await courses.unenroll_student(course_id, student_id, actor, db)

@@ -1,4 +1,4 @@
-"""Настройки сервиса."""
+"""настройки сервиса"""
 
 import functools
 from typing import Literal, final
@@ -12,7 +12,7 @@ type Role = Literal["admin", "professor", "student"]
 
 
 class AppSettings(BaseSettings):
-    """Настройки веб-приложения."""
+    """настройки веб-приложения"""
 
     title: str = "Course service title"
     description: str = "Course service description"
@@ -22,7 +22,7 @@ class AppSettings(BaseSettings):
 
 
 class AuthSettings(BaseModel):
-    """Параметры проверки токена."""
+    """параметры проверки токена"""
 
     secret: SecretStr = Field(default_factory=lambda: SecretStr(""))
     issuer: str = "course-service"
@@ -30,7 +30,7 @@ class AuthSettings(BaseModel):
 
 
 class CheckerSettings(BaseModel):
-    """Адрес, таймаут и лимит запросов к проверяющему сервису."""
+    """адрес, таймаут и лимит запросов к проверяющему сервису"""
 
     url: HttpUrl = HttpUrl("http://127.0.0.1:8889/checks")
     timeout: float = Field(default=2.0, gt=0)
@@ -43,15 +43,34 @@ class CheckerSettings(BaseModel):
     reset_timeout: float = Field(default=30.0, gt=0)
 
 
+class CacheSettings(BaseModel):
+    """срок жизни страницы каталога в секундах, ноль отключает кеш"""
+
+    ttl: int = Field(default=60, ge=0)
+
+
+class RateLimitSettings(BaseModel):
+    """количество запросов пользователя за одно окно"""
+
+    requests: int = Field(default=60, ge=0)
+    window: int = Field(default=60, gt=0)
+
+
+class CelerySettings(BaseModel):
+    """адрес отдельного брокера фоновых задач"""
+
+    broker_url: str = ""
+
+
 class WebhookSettings(BaseModel):
-    """Ключ подписи и допустимое расхождение времени в секундах."""
+    """ключ подписи и допустимое расхождение времени в секундах"""
 
     secret: SecretStr = Field(default_factory=lambda: SecretStr(""))
     tolerance: int = Field(default=300, ge=0)
 
 
 class UserSettings(BaseModel):
-    """Запись из справочника пользователей."""
+    """запись из справочника пользователей"""
 
     role: Role
     full_name: str = Field(min_length=1, max_length=255)
@@ -59,15 +78,24 @@ class UserSettings(BaseModel):
 
 @final
 class Settings(BaseSettings):
-    """Общие настройки сервиса."""
+    """общие настройки сервиса"""
 
     app: AppSettings = Field(default_factory=AppSettings)
     database_url: str = ""
+    redis_url: str = ""
+    cache: CacheSettings = Field(default_factory=CacheSettings)
+    rate_limit: RateLimitSettings = Field(default_factory=RateLimitSettings)
+    celery: CelerySettings = Field(default_factory=CelerySettings)
     auth: AuthSettings = Field(default_factory=AuthSettings)
     checker: CheckerSettings = Field(default_factory=CheckerSettings)
     webhook: WebhookSettings = Field(default_factory=WebhookSettings)
     users: dict[UUID, UserSettings] = Field(default_factory=dict)
     timezone: ZoneInfo = Field(default_factory=lambda: ZoneInfo("Europe/Moscow"))
+
+    @property
+    def distributed_checks(self) -> bool:
+        # pylint: disable-next=no-member
+        return bool(self.database_url and self.celery.broker_url)
 
     model_config = SettingsConfigDict(
         extra="allow",
@@ -79,5 +107,4 @@ class Settings(BaseSettings):
 
 @functools.lru_cache
 def get_settings() -> Settings:
-    """Загрузить и кешировать настройки."""
     return Settings()

@@ -1,4 +1,4 @@
-"""Сохранение попыток и результатов проверки."""
+"""сохранение попыток и результатов проверки"""
 
 from dataclasses import dataclass
 from uuid import UUID
@@ -14,12 +14,11 @@ from src.db import models as db
 
 @dataclass
 class Submissions:
-    """Сдачи и подсчёт попыток."""
+    """сдачи и подсчёт попыток"""
 
     session: AsyncSession
 
     async def get(self, submission_id: UUID) -> Submission | None:
-        """Загрузить сдачу и идентификатор проверки одним запросом."""
         query = (
             select(db.Submission)
             .options(joinedload(db.Submission.review).load_only(db.Review.id))
@@ -29,7 +28,6 @@ class Submissions:
         return Submission.model_validate(row, from_attributes=True) if row else None
 
     async def save(self, submission: Submission) -> None:
-        """Ссылка на проверку хранится на стороне reviews."""
         fields = submission.model_dump(exclude={"review_id"})
         fields["repository_url"] = str(submission.repository_url)
         if submission.artifacts_url is not None:
@@ -37,7 +35,6 @@ class Submissions:
         await self.session.merge(db.Submission(**fields))
 
     async def attempts(self, assignment_id: UUID, student_id: UUID) -> int:
-        """Сколько попыток уже использовал студент."""
         query = select(sql_count(db.Submission.id)).where(
             db.Submission.assignment_id == assignment_id,
             db.Submission.student_id == student_id,
@@ -45,7 +42,6 @@ class Submissions:
         return await self.session.scalar(query) or 0
 
     async def max_attempts(self, assignment_id: UUID) -> int:
-        """Найти максимум использованных попыток среди всех студентов."""
         count = sql_count(db.Submission.id)
         query = (
             select(count)
@@ -59,17 +55,15 @@ class Submissions:
 
 @dataclass
 class Reviews:
-    """Автоматические и ручные проверки."""
+    """автоматические и ручные проверки"""
 
     session: AsyncSession
 
     async def get(self, submission_id: UUID) -> Review | None:
-        """Прочитать проверку по идентификатору сдачи."""
         query = select(db.Review).where(db.Review.submission_id == submission_id)
         row = await self.session.scalar(query)
         return Review.model_validate(row, from_attributes=True) if row else None
 
     async def save(self, review: Review) -> None:
-        """Записать результат и проверить связь со сдачей."""
         await self.session.merge(db.Review(**review.model_dump()))
         await self.session.flush()

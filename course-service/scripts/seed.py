@@ -1,4 +1,4 @@
-"""Добавить пример курса, задание и запись студента в пустую учебную БД."""
+"""добавить пример курса, задание и запись студента в пустую учебную БД"""
 
 import asyncio
 from datetime import datetime, timedelta
@@ -12,7 +12,6 @@ from src.db.database import SqlDatabase
 
 
 async def seed() -> None:
-    """Для примера взять преподавателя и студента из USERS."""
     settings = get_settings()
     if not settings.database_url:
         raise SystemExit("Укажите DATABASE_URL в .env и примените миграции")

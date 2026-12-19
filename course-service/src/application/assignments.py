@@ -1,4 +1,4 @@
-"""Задания, сроки и лимиты попыток."""
+"""задания, сроки и лимиты попыток"""
 
 from datetime import date
 from uuid import UUID, uuid4
@@ -22,7 +22,6 @@ from src.core.errors import conflict, invalid
 
 
 def check_dates(start: date, end: date) -> None:
-    """Проверить сроки. На сдачу можно отвести один день."""
     if end < start:
         raise invalid("Дата окончания не может быть раньше даты начала")
 
@@ -30,7 +29,7 @@ def check_dates(start: date, end: date) -> None:
 async def create_assignment(
     payload: AssignmentCreate, key: UUID, actor: Principal, db: UnitOfWork
 ) -> Assignment:
-    """Добавить задание в курс."""
+    """добавить задание в курс"""
     actor.require("admin", "professor")
     check_dates(payload.date_start, payload.date_end)
     validate_url(payload.materials_url)
@@ -58,7 +57,6 @@ async def create_assignment(
 async def list_assignments(
     query: AssignmentsQuery, actor: Principal, db: UnitOfWork
 ) -> AssignmentsPage:
-    """Выбрать задания из доступных курсов."""
     async with db() as uow:
         items = [
             assignment
@@ -73,7 +71,6 @@ async def list_assignments(
 async def get_assignment(
     assignment_id: UUID, actor: Principal, db: UnitOfWork
 ) -> Assignment:
-    """Получить задание с учётом прав на курс."""
     async with db() as uow:
         return await assignment_for(uow, assignment_id, actor)
 
@@ -81,7 +78,7 @@ async def get_assignment(
 async def patch_assignment(
     assignment_id: UUID, payload: AssignmentPatch, actor: Principal, db: UnitOfWork
 ) -> Assignment:
-    """Проверить новые сроки и лимит попыток перед изменением задания."""
+    """проверить новые сроки и лимит попыток перед изменением задания"""
     actor.require("admin", "professor")
     changes = patch_fields(payload, "materials_url")
     validate_url(payload.materials_url)
@@ -103,7 +100,6 @@ async def patch_assignment(
 async def delete_assignment(
     assignment_id: UUID, actor: Principal, db: UnitOfWork
 ) -> None:
-    """Удалить задание, если никто не отправлял решение."""
     actor.require("admin", "professor")
     async with db() as uow:
         await assignment_for(uow, assignment_id, actor)

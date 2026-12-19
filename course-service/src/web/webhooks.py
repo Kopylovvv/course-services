@@ -1,4 +1,4 @@
-"""Уведомления от внешнего сервиса проверки."""
+"""уведомления от внешнего сервиса проверки"""
 
 from typing import Annotated
 
@@ -22,5 +22,5 @@ async def checker_webhook(
     event: Annotated[Completed | Failed, Body(discriminator="status")],
     db: Database,
 ) -> None:
-    """Принять результат проверки с заголовками X-Timestamp и X-Signature."""
+    """принять результат проверки с заголовками X-Timestamp и X-Signature"""
     await receive(event, db)

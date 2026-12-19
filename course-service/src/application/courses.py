@@ -1,4 +1,4 @@
-"""Курсы и запись студентов."""
+"""курсы и запись студентов"""
 
 from uuid import UUID, uuid4
 
@@ -21,7 +21,7 @@ from src.core.errors import ApiError, conflict
 async def create_course(
     payload: CourseCreate, key: UUID, actor: Principal, db: UnitOfWork
 ) -> Course:
-    """Создать курс и назначить преподавателя."""
+    """создать курс и назначить преподавателя"""
     actor.require("admin")
     async with db() as uow:
 
@@ -47,7 +47,6 @@ async def create_course(
 async def list_courses(
     query: CoursesQuery, actor: Principal, db: UnitOfWork
 ) -> CoursesPage:
-    """Отобрать доступные курсы по статусу и преподавателю."""
     async with db() as uow:
         items = [
             course
@@ -61,7 +60,6 @@ async def list_courses(
 
 
 async def get_course(course_id: UUID, actor: Principal, db: UnitOfWork) -> Course:
-    """Получить курс с учётом прав пользователя."""
     async with db() as uow:
         return await course_for(uow, course_id, actor)
 
@@ -69,7 +67,6 @@ async def get_course(course_id: UUID, actor: Principal, db: UnitOfWork) -> Cours
 async def patch_course(
     course_id: UUID, payload: CoursePatch, actor: Principal, db: UnitOfWork
 ) -> Course:
-    """Изменить курс. Назначить другого преподавателя может только администратор."""
     actor.require("admin", "professor")
     changes = patch_fields(payload)
     async with db() as uow:
@@ -83,7 +80,6 @@ async def patch_course(
 
 
 async def delete_course(course_id: UUID, actor: Principal, db: UnitOfWork) -> None:
-    """Удалить курс, если в нём нет заданий и студентов."""
     actor.require("admin")
     async with db() as uow:
         await course_for(uow, course_id, actor)
@@ -97,7 +93,6 @@ async def delete_course(course_id: UUID, actor: Principal, db: UnitOfWork) -> No
 async def list_course_students(
     course_id: UUID, query: StudentsQuery, actor: Principal, db: UnitOfWork
 ) -> StudentsPage:
-    """Получить список студентов для администратора или преподавателя курса."""
     actor.require("admin", "professor")
     async with db() as uow:
         await course_for(uow, course_id, actor)
@@ -110,7 +105,7 @@ async def list_course_students(
 async def enroll_student(
     course_id: UUID, student_id: UUID, key: UUID, actor: Principal, db: UnitOfWork
 ) -> Enrollment:
-    """Записать студента на курс один раз."""
+    """записать студента на курс один раз"""
     actor.require("admin")
     async with db() as uow:
         await course_for(uow, course_id, actor)
@@ -138,7 +133,6 @@ async def enroll_student(
 async def unenroll_student(
     course_id: UUID, student_id: UUID, actor: Principal, db: UnitOfWork
 ) -> None:
-    """Исключить студента из списка курса."""
     actor.require("admin")
     async with db() as uow:
         await course_for(uow, course_id, actor)

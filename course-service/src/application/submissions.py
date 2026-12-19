@@ -1,4 +1,4 @@
-"""Приём и просмотр решений."""
+"""приём и просмотр решений"""
 
 from datetime import date
 from uuid import UUID, uuid4
@@ -21,7 +21,6 @@ from src.core.errors import conflict
 async def check_attempt(
     uow: Repositories, assignment: Assignment, student_id: UUID, today: date
 ) -> None:
-    """Проверить доступность задания и оставшиеся попытки."""
     course = await uow.courses.get(assignment.course_id)
     if course is None or course.status != CourseStatus.ACTIVE:
         raise conflict("COURSE_NOT_ACTIVE", "Курс не принимает решения")
@@ -42,7 +41,7 @@ async def create_submission(
     actor: Principal,
     db: UnitOfWork,
 ) -> tuple[Submission, bool]:
-    """За одну транзакцию записать сдачу, событие и ответ на повторный POST."""
+    """за одну транзакцию записать сдачу, событие и ответ на повторный POST"""
     actor.require("student")
     validate_url(payload.repository_url)
     async with db() as uow:
@@ -79,7 +78,6 @@ async def create_submission(
 async def get_submission(
     submission_id: UUID, actor: Principal, db: UnitOfWork
 ) -> Submission:
-    """Вернуть доступную сдачу."""
     async with db() as uow:
         return await submission_for(uow, submission_id, actor)
 
@@ -87,7 +85,6 @@ async def get_submission(
 async def get_artifacts(
     submission_id: UUID, actor: Principal, db: UnitOfWork
 ) -> Artifacts:
-    """Найти результаты проверки."""
     actor.require("professor", "student")
     submission = await get_submission(submission_id, actor, db)
     if submission.artifacts_url is None:

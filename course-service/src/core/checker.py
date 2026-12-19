@@ -1,4 +1,4 @@
-"""Отправка сдач во внешний сервис проверки."""
+"""отправка сдач во внешний сервис проверки"""
 
 import asyncio
 from math import inf
@@ -15,7 +15,7 @@ RETRYABLE = {408, 429, 500, 502, 503, 504}
 
 
 class CircuitBreaker:
-    """После серии сбоев пропускать только один пробный запрос за интервал."""
+    """после серии сбоев пропускать только один пробный запрос за интервал"""
 
     def __init__(self, settings: CheckerSettings) -> None:
         self.settings = settings
@@ -24,7 +24,6 @@ class CircuitBreaker:
         self.probe_at: float | None = None
 
     def start(self) -> int:
-        """Проверить доступность сервиса и занять пробный слот, если пора."""
         if self.probe_at is not None:
             if monotonic() < self.probe_at:
                 raise CheckFailed("Вызовы сервиса проверки временно приостановлены")
@@ -32,7 +31,6 @@ class CircuitBreaker:
         return self.generation
 
     def finish(self, generation: int, failed: bool) -> None:
-        """Игнорировать ответы запросов, начатых до срабатывания защиты."""
         if generation != self.generation:
             return
         if not failed:
@@ -46,7 +44,7 @@ class CircuitBreaker:
 
 
 class Checker:
-    """Клиент с общим лимитом параллельных проверок."""
+    """клиент с общим лимитом параллельных проверок"""
 
     def __init__(self, client: httpx.AsyncClient, settings: CheckerSettings) -> None:
         self.client = client
@@ -71,7 +69,6 @@ class Checker:
                 attempt += 1
 
     async def send(self, request: httpx.Request) -> httpx.Response:
-        """Учитывать в счётчике сбоев только итог запроса со всеми повторами."""
         async with self.slots:
             generation = self.breaker.start()
             failed = True
@@ -87,7 +84,7 @@ class Checker:
     async def check(
         self, submission: Submission, request_id: str
     ) -> CheckResult | None:
-        """Вернуть результат или ждать уведомления при ответе 202."""
+        """вернуть результат или ждать уведомления при ответе 202"""
         identifier = str(submission.id)
         request = self.client.build_request(
             "POST",

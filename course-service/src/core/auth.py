@@ -1,4 +1,4 @@
-"""Проверка JWT и роли."""
+"""проверка JWT и роли"""
 
 from uuid import UUID
 
@@ -10,19 +10,18 @@ from src.core.errors import ApiError, forbidden
 
 
 class Principal(BaseModel):
-    """Идентификатор и роль из проверенного токена."""
+    """идентификатор и роль из проверенного токена"""
 
     sub: UUID
     role: Role
 
     def require(self, *roles: Role) -> None:
-        """Проверить роль для операции."""
         if self.role not in roles:
             raise forbidden()
 
 
 def decode_token(token: str, settings: AuthSettings) -> Principal:
-    """Проверить подпись и обязательные поля токена."""
+    """проверить подпись и обязательные поля токена"""
     secret = settings.secret.get_secret_value()
     if len(secret.encode()) < 32:
         raise ApiError(401, "TOKEN_INVALID", "Проверка токена не настроена")

@@ -1,4 +1,4 @@
-"""Отправка подписанного уведомления в локальный course-service."""
+"""отправка подписанного уведомления в локальный course-service"""
 
 import argparse
 import json
@@ -14,7 +14,6 @@ URL = "http://127.0.0.1:8888/webhooks/checker"
 
 
 def send(body: bytes, settings: WebhookSettings) -> httpx.Response:
-    """Подписать уведомление и передать его локальному серверу."""
     secret = settings.secret.get_secret_value().encode()
     if len(secret) < 32:
         raise SystemExit("Укажите WEBHOOK__SECRET длиной от 32 байт в .env")
@@ -28,7 +27,6 @@ def send(body: bytes, settings: WebhookSettings) -> httpx.Response:
 
 
 def main() -> None:
-    """Отправить JSON из файла без изменения пробелов и переводов строк."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path, help="Файл с уведомлением в формате JSON")
     args = parser.parse_args()

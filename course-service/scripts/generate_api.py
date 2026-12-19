@@ -1,4 +1,4 @@
-"""Воспроизводимая генерация заготовок API из openapi.yaml."""
+"""генерация заготовок по схеме OpenAPI"""
 
 import shutil
 import subprocess
@@ -7,7 +7,6 @@ from pathlib import Path
 
 
 def main() -> None:
-    """Запустить изолированный генератор и форматирование."""
     root = Path(__file__).resolve().parents[1]
     local_uv = root / ".tools/uv-0.12.17/bin/uv"
     uv = str(local_uv) if local_uv.exists() else shutil.which("uv")
@@ -39,7 +38,7 @@ def main() -> None:
         check=True,
     )
     (root / "generated/__init__.py").write_text(
-        '"""Модели и обработчики, сгенерированные из openapi.yaml."""\n',
+        '"""модели и обработчики из схемы OpenAPI"""\n',
         encoding="utf-8",
     )
     for command in [

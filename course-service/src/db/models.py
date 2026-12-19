@@ -1,4 +1,4 @@
-"""Таблицы сервиса курсов."""
+"""таблицы сервиса курсов"""
 
 # pylint: disable=too-few-public-methods
 from datetime import UTC, date, datetime
@@ -20,7 +20,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # pylint: disable-next=abstract-method,too-many-ancestors
 class UtcTime(TypeDecorator[datetime]):
-    """SQLite теряет часовой пояс, поэтому в базе храним только UTC."""
+    """для SQLite приводим время к UTC"""
 
     impl = DateTime
     cache_ok = True
@@ -41,15 +41,14 @@ class UtcTime(TypeDecorator[datetime]):
 
 
 class Base(AsyncAttrs, DeclarativeBase):
-    """Общие метаданные ORM и миграций."""
+    """общие метаданные ORM и миграций"""
 
     type_annotation_map = {datetime: UtcTime()}
 
 
-# Pylint не видит параметризацию Mapped в типах SQLAlchemy.
 # pylint: disable=unsubscriptable-object
 class User(Base):
-    """Справочник преподавателей и студентов."""
+    """справочник преподавателей и студентов"""
 
     __tablename__ = "users"
 
@@ -59,7 +58,7 @@ class User(Base):
 
 
 class Course(Base):
-    """Курс преподавателя."""
+    """курс преподавателя"""
 
     __tablename__ = "courses"
 
@@ -75,7 +74,7 @@ class Course(Base):
 
 
 class Assignment(Base):
-    """Условия и сроки сдачи задания."""
+    """условия и сроки сдачи задания"""
 
     __tablename__ = "assignments"
     __table_args__ = (
@@ -96,7 +95,7 @@ class Assignment(Base):
 
 
 class Enrollment(Base):
-    """На курс можно записаться только один раз."""
+    """на курс можно записаться только один раз"""
 
     __tablename__ = "enrollments"
 
@@ -106,7 +105,7 @@ class Enrollment(Base):
 
 
 class Submission(Base):
-    """Попытка студента и её текущее состояние."""
+    """попытка студента и её текущее состояние"""
 
     __tablename__ = "submissions"
     __table_args__ = (Index("ix_submission_attempts", "assignment_id", "student_id"),)
@@ -125,12 +124,11 @@ class Submission(Base):
 
     @property
     def review_id(self) -> UUID | None:
-        """Прочитать идентификатор проверки без дублирования внешнего ключа."""
         return self.review.id if self.review is not None else None
 
 
 class Review(Base):
-    """Одна ручная или автоматическая проверка на сдачу."""
+    """одна ручная или автоматическая проверка на сдачу"""
 
     __tablename__ = "reviews"
     __table_args__ = (CheckConstraint("mark BETWEEN 0 AND 10", name="ck_mark"),)
@@ -148,7 +146,7 @@ class Review(Base):
 
 
 class Replay(Base):
-    """Ответ на повторный POST от того же пользователя с тем же ключом."""
+    """ответ на повторный POST от того же пользователя с тем же ключом"""
 
     __tablename__ = "replays"
 
@@ -161,7 +159,7 @@ class Replay(Base):
 
 
 class Outbox(Base):
-    """Сдачи, для которых сервис ещё не получил результат проверки."""
+    """сдачи, для которых сервис ещё не получил результат проверки"""
 
     __tablename__ = "outbox"
 
@@ -173,7 +171,7 @@ class Outbox(Base):
 
 
 class Inbox(Base):
-    """Для каждой сдачи принимаем одно итоговое уведомление."""
+    """для каждой сдачи принимаем одно итоговое уведомление"""
 
     __tablename__ = "inbox"
 

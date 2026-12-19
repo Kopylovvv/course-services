@@ -1,4 +1,4 @@
-"""Доставка запросов на проверку из транзакционной очереди."""
+"""доставка запросов на проверку из транзакционной очереди"""
 
 import asyncio
 import logging
@@ -18,11 +18,11 @@ logger = logging.getLogger(__name__)
 
 
 class CheckFailed(Exception):
-    """Клиент не смог получить результат."""
+    """клиент не смог получить результат"""
 
 
 class CheckResult(BaseModel):
-    """Данные для обновления сдачи."""
+    """данные для обновления сдачи"""
 
     model_config = ConfigDict(extra="forbid")
     review: ReviewCreate | None = None
@@ -30,18 +30,16 @@ class CheckResult(BaseModel):
 
 
 class CheckService(Protocol):  # pylint: disable=too-few-public-methods
-    """Внешняя проверка кода."""
+    """внешняя проверка кода"""
 
     async def check(
         self, submission: Submission, request_id: str
-    ) -> CheckResult | None:
-        """Получить результат проверки."""
+    ) -> CheckResult | None: ...
 
 
 async def finish(
     uow: Repositories, submission: Submission, result: CheckResult | None
 ) -> None:
-    """Сохранить результат и убрать событие за одну транзакцию."""
     status = SubmissionStatus.FAILED if result is None else SubmissionStatus.COMPLETED
     finished = submission.model_copy(
         update={
@@ -57,7 +55,7 @@ async def finish(
 
 
 class Dispatcher:
-    """Сетевой вызов выполняется между двумя короткими транзакциями."""
+    """сетевой вызов проходит между двумя короткими транзакциями"""
 
     def __init__(self, db: UnitOfWork, checker: CheckService, lease: float) -> None:
         self.db = db
@@ -65,7 +63,7 @@ class Dispatcher:
         self.lease = timedelta(seconds=lease)
 
     async def claim(self, submission_id: UUID) -> tuple[Event, Submission] | None:
-        """Занять событие, если его ещё никто не обрабатывает."""
+        """занять событие, если его ещё никто не обрабатывает"""
         async with self.db() as uow:
             event = await uow.outbox.get(submission_id)
             stamp = now()
@@ -85,7 +83,7 @@ class Dispatcher:
             return event, submission
 
     async def process(self, submission_id: UUID) -> None:
-        """Не перезаписывать результат, если событие успел забрать другой обработчик."""
+        """не перезаписывать результат, если событие успел забрать другой обработчик"""
         claimed = await self.claim(submission_id)
         if claimed is None:
             return
@@ -93,14 +91,13 @@ class Dispatcher:
         try:
             result = await self.checker.check(previous, event.request_id)
             if result is None:
-                # После 202 событие остаётся в очереди до прихода вебхука.
                 return
         except CheckFailed as exc:
             logger.warning(
                 "Check failed: request_id=%s error=%s", event.request_id, exc
             )
             if previous.status == SubmissionStatus.PROCESSING:
-                # После 202 сбой повторного запроса не отменяет ожидаемый вебхук.
+                # после 202 сбой повторного запроса не отменяет ожидаемый вебхук
                 return
             result = None
         async with self.db() as uow:
@@ -108,14 +105,12 @@ class Dispatcher:
                 await finish(uow, previous, result)
 
     async def recover(self) -> None:
-        """Подобрать события, оставшиеся после прерывания процесса."""
         async with self.db() as uow:
             ids = await uow.outbox.pending(now() - self.lease)
         for submission_id in ids:
             await self.process(submission_id)
 
     async def run(self, interval: float) -> None:
-        """Периодически проверять очередь после запуска сервиса."""
         while True:
             await asyncio.sleep(interval)
             try:

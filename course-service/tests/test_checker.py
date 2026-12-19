@@ -1,4 +1,4 @@
-"""Повторные запросы и переходы между состояниями Circuit Breaker."""
+"""повторные запросы и переходы между состояниями Circuit Breaker"""
 
 import asyncio
 import json

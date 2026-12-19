@@ -1,4 +1,4 @@
-"""Фикстуры для проверки веб-приложения."""
+"""фикстуры для проверки веб-приложения"""
 
 from collections.abc import Iterator
 
@@ -14,8 +14,9 @@ from src.web.routers import service_router
 
 @pytest.fixture(autouse=True)
 def isolate_database(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    """Не открывать пользовательскую БД, даже если она задана в .env."""
     monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("REDIS_URL", "")
+    monkeypatch.setenv("CELERY__BROKER_URL", "")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
@@ -23,18 +24,15 @@ def isolate_database(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 @pytest.fixture
 def settings() -> Settings:
-    """Получить настройки приложения."""
     return get_settings()
 
 
 @pytest.fixture
 def app(settings: Settings) -> FastAPI:
-    """Создать приложение для теста."""
     return create_app(settings, (service_router,), lifespan=lifespan_app)
 
 
 @pytest.fixture
 def app_client(app: FastAPI) -> Iterator[TestClient]:
-    """Запустить жизненный цикл и предоставить тестовый клиент."""
     with TestClient(app) as client:
         yield client
