@@ -35,11 +35,7 @@ async def create_course(
             return course
 
         course, _ = await once(
-            uow,
-            (actor.sub, "create_course", key),
-            payload.model_dump_json(exclude_unset=True),
-            Course,
-            create,
+            uow, (actor.sub, "create_course", key), payload, Course, create
         )
         return course
 

@@ -45,11 +45,7 @@ async def create_assignment(
             return assignment
 
         assignment, _ = await once(
-            uow,
-            (actor.sub, "create_assignment", key),
-            payload.model_dump_json(exclude_unset=True),
-            Assignment,
-            create,
+            uow, (actor.sub, "create_assignment", key), payload, Assignment, create
         )
         return assignment
 

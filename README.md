@@ -460,18 +460,21 @@ uv run --locked celery -A src.background:celery_app beat --loglevel=INFO
 
 запусти docker desktop и открой терминал в корне репозитория
 
+при первом запуске на новом компьютере скопируй шаблон командой `cp -n .env.example .env`
+в корневом `.env` заполни `POSTGRES_PASSWORD`, `AUTH__SECRET` и `WEBHOOK__SECRET`
+для каждого значения отдельно выполни `openssl rand -hex 32`
+если файл уже заполнен, пропусти этот шаг
+
 ```bash
 ./deploy.sh --demo
-docker compose ps -a --format 'table {{.Service}}\t{{.Status}}'
+docker compose ps -a
 ```
 
-если в корне нет `.env`, скрипт создаст его и сгенерирует три разных ключа через openssl
-существующий файл останется без изменений
-после правок кода пересобери образ командой `./deploy.sh --build --demo`
-для запуска без создания учебных данных достаточно `./deploy.sh`
+`./deploy.sh` поднимает сервисы без учебных данных, а `./deploy.sh --build --demo` сначала пересобирает образ после правок кода
+скрипт использует готовый `.env` и оставляет его без изменений
 
-открой [проверку доступности](http://127.0.0.1:8000/service/) и [список методов](http://127.0.0.1:8000/docs)
-в браузере покажи `GET /api/v1/courses`, `POST /api/v1/submissions` и `POST /webhooks/checker`
+на самом сервере открой [проверку доступности](http://127.0.0.1:8000/service/) и [список методов](http://127.0.0.1:8000/docs)
+с другого устройства в той же сети замени `127.0.0.1` на сетевой адрес сервера
 
 каждый запуск демо создаёт новый курс, задание и сдачу
 
@@ -481,15 +484,22 @@ docker compose ps -a --format 'table {{.Service}}\t{{.Status}}'
 - воркер передаёт решение заглушке `checker`, ответ `202` означает, что она приняла заявку
 - скрипт дважды отправляет подписанное уведомление от имени проверяющего сервиса, оба раза получает `204` и проверяет, что у сдачи статус `COMPLETED` и одна оценка `9`
 
-чтобы показать работу фоновых задач, ответ проверяющего сервиса и последнюю оценку, выполни
+планировщик отправляет задачу в очередь, воркер её выполняет, а в логе проверяющего сервиса видно `202 Accepted`
 
 ```bash
 docker compose logs --tail=2 tasks_scheduler tasks_worker
-docker compose logs --no-color checker | grep 'POST /checks' | tail -1
-docker compose exec -T db psql -U course -d course -c 'select s.id, s.status, r.mark from submissions s join reviews r on r.submission_id = s.id order by s.created_at desc limit 1'
+docker compose logs checker | grep POST
 ```
 
-повторить демо без перезапуска контейнеров можно командой `docker compose exec -T course-service python -m scripts.demo`
+последнюю оценку можно посмотреть в базе через `docker compose exec db psql -U course`
+
+```sql
+select s.id, s.status, r.mark
+from submissions s join reviews r on r.submission_id = s.id
+order by s.created_at desc limit 1;
+```
+
+для выхода из базы введи `\q`
 
 для сравнения отключи кеш на один показ, проверь три ответа `BYPASS` и верни обычные настройки
 
@@ -501,7 +511,7 @@ CACHE__TTL=0 ./deploy.sh --demo
 если в `course-service/.venv` уже установлены зависимости для разработки, юнит-тесты и интеграционные тесты можно запустить из корня без обновления пакетов
 
 ```bash
-(cd course-service && .venv/bin/python -m pytest -q --no-cov -m 'unit or integration')
+(cd course-service && .venv/bin/pytest)
 ```
 
 после защиты останови проект командой `docker compose down`
@@ -527,7 +537,15 @@ CACHE__TTL=0 ./deploy.sh --demo
 на первом этапе сборки устанавливаются зависимости из `uv.lock`
 во второй этап попадают окружение и файлы сервиса
 контейнер работает от пользователя с идентификатором 10001
-порт 8000 доступен только на локальном компьютере, остальные сервисы работают во внутренней сети Compose
+
+в `docker-compose.yml` только у `course-service` есть раздел `ports`
+по умолчанию docker публикует порт 8000 на всех сетевых интерфейсах сервера
+в `docker compose ps` стрелка `->` показывает опубликованный порт, а записи `5432/tcp` и `6379/tcp` без стрелки обозначают внутренние порты
+
+брокер — это контейнер `tasks_broker` с redis
+планировщик и воркер получают адрес `redis://tasks_broker:6379/0` через `CELERY__BROKER_URL`
+в `course-service/src/background.py` функция `create_celery` передаёт адрес в параметр `broker`
+в очереди лежит задача `process_outbox`, сами сдачи и ожидающие отправки хранятся в postgresql
 
 пока транзакция проверяет ключ запроса, считает попытки и сохраняет решение,
 общая блокировка не даёт второму процессу одновременно потратить последнюю попытку

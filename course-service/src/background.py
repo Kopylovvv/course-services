@@ -1,7 +1,7 @@
 """обработка транзакционной очереди в отдельном воркере Celery"""
 
 from asyncio import Runner
-from functools import lru_cache
+from functools import cache
 
 from celery import Celery, signals  # type: ignore[import-untyped]
 from httpx import AsyncClient
@@ -16,7 +16,6 @@ TASK_NAME = "course_service.process_outbox"
 
 
 def create_celery(config: Settings) -> Celery:
-    """настроить брокер и периодический подбор исходящих задач"""
     app = Celery("course_service", broker=config.celery.broker_url or "memory://")
     interval = config.checker.poll_interval
     app.conf.update(
@@ -54,24 +53,19 @@ class Worker:
     def process(self) -> None:
         self.loop.run(self.dispatcher.recover())
 
-    async def _close(self) -> None:
-        try:
-            await self.client.aclose()
-        finally:
-            await self.database.close()
-
     def close(self) -> None:
-        try:
-            self.loop.run(self._close())
-        finally:
-            self.loop.close()
+        with self.loop:
+            try:
+                self.loop.run(self.client.aclose())
+            finally:
+                self.loop.run(self.database.close())
 
 
-@lru_cache(maxsize=1)
+@cache
 def active_worker() -> Worker:
     config = get_settings()
     if not config.database_url:
-        raise ValueError("Для воркера Celery требуется DATABASE_URL")
+        raise ValueError("для воркера celery требуется DATABASE_URL")
     return Worker(config)
 
 

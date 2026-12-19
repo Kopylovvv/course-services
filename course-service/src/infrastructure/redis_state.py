@@ -2,6 +2,7 @@
 
 import logging
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from hashlib import sha256
 from math import ceil
 from typing import Literal, cast
@@ -31,15 +32,13 @@ return {count, ttl}
 """
 
 
+@dataclass
 class RedisState:
     """чтение каталога через кеш и лимит на владельца проверенного токена"""
 
-    def __init__(
-        self, client: Redis, cache: CacheSettings, limit: RateLimitSettings
-    ) -> None:
-        self.client = client
-        self.cache = cache
-        self.limit = limit
+    client: Redis
+    cache: CacheSettings
+    limit: RateLimitSettings
 
     async def catalog(
         self, query: CoursesQuery, load: Callable[[], Awaitable[CoursesPage]]
@@ -76,12 +75,13 @@ class RedisState:
         return result, "MISS"
 
     async def invalidate_catalog(self) -> None:
-        if self.cache.ttl:
-            try:
-                # чтение, начатое до изменения, запишет страницу в прежнюю версию
-                await self.client.set(CATALOG_REVISION, uuid4().hex)
-            except RedisError as exc:
-                logger.warning("Кеш каталога не сброшен: %s", type(exc).__name__)
+        if not self.cache.ttl:
+            return
+        try:
+            # запоздавшее чтение запишет страницу в прежнюю версию
+            await self.client.set(CATALOG_REVISION, uuid4().hex)
+        except RedisError as exc:
+            logger.warning("Кеш каталога не сброшен: %s", type(exc).__name__)
 
     async def retry_after(self, actor_id: UUID) -> int | None:
         """вернуть число секунд до конца окна, если лимит превышен"""

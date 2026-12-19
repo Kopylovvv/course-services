@@ -52,11 +52,10 @@ async def add_review(
         **payload.model_dump(),
     )
     await uow.reviews.save(review)
-    await uow.submissions.save(
-        submission.model_copy(
-            update={"review_id": review.id, "updated_at": stamp},
-        )
+    updated = submission.model_copy(
+        update={"review_id": review.id, "updated_at": stamp}
     )
+    await uow.submissions.save(updated)
     return review
 
 

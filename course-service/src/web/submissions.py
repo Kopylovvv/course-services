@@ -16,7 +16,6 @@ from generated.models import (
 )
 from src.application import reviews, submissions
 from src.application.checks import Dispatcher
-from src.core.config import Settings
 from src.web.api import (
     API_ERRORS,
     CONFLICT,
@@ -27,6 +26,7 @@ from src.web.api import (
     PostInfo,
     Today,
     created,
+    get_db,
 )
 
 router = APIRouter(
@@ -48,15 +48,10 @@ async def create_submission(
     background: BackgroundTasks,
 ) -> JSONResponse:
     """принять решение на проверку"""
-    dispatcher = cast(Dispatcher, request.app.state.dispatcher)
-    submission, is_new = await submissions.create_submission(
-        payload,
-        post,
-        actor,
-        dispatcher.db,
-    )
-    settings = cast(Settings, request.app.state.settings)
-    if is_new and not settings.distributed_checks:
+    db = await get_db(request)
+    submission, is_new = await submissions.create_submission(payload, post, actor, db)
+    dispatcher = cast(Dispatcher | None, request.app.state.dispatcher)
+    if is_new and dispatcher is not None:
         background.add_task(dispatcher.process, submission.id)
     return created(submission, f"/api/v1/submissions/{submission.id}")
 

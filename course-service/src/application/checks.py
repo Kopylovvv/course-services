@@ -48,9 +48,10 @@ async def finish(
             "updated_at": now(),
         }
     )
-    await uow.submissions.save(finished)
     if result and result.review is not None:
         await add_review(uow, finished, result.review, ReviewType.auto)
+    else:
+        await uow.submissions.save(finished)
     await uow.outbox.remove(submission.id)
 
 
@@ -67,9 +68,7 @@ class Dispatcher:
         async with self.db() as uow:
             event = await uow.outbox.get(submission_id)
             stamp = now()
-            if event is None or (
-                event.claimed_at and event.claimed_at >= stamp - self.lease
-            ):
+            if event is None or not event.pending(stamp - self.lease):
                 return None
             submission = await uow.submissions.get(submission_id)
             if submission is None:

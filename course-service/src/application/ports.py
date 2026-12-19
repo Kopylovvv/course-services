@@ -39,6 +39,9 @@ class Event:
     request_id: str
     claimed_at: datetime | None = None
 
+    def pending(self, before: datetime) -> bool:
+        return self.claimed_at is None or self.claimed_at < before
+
 
 class Users(Protocol):  # pylint: disable=too-few-public-methods
     """справочник пользователей"""

@@ -1,7 +1,6 @@
 """общие зависимости и ответы API"""
 
 import logging
-from contextvars import ContextVar
 from datetime import date, datetime
 from typing import Annotated, Any, cast
 from uuid import UUID, uuid4
@@ -22,15 +21,12 @@ from src.core.errors import ApiError, invalid
 from src.infrastructure.redis_state import RedisState
 
 logger = logging.getLogger(__name__)
-request_id = ContextVar[UUID]("request_id")
 bearer = HTTPBearer(auto_error=False, scheme_name="bearerAuth", bearerFormat="JWT")
 API_ERRORS: dict[int | str, dict[str, Any]] = {
     status: {"model": Error} for status in (401, 403, 422, 429, 500)
 }
 NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"model": Error}}
 CONFLICT: dict[int | str, dict[str, Any]] = {409: {"model": Error}}
-
-
 CREATED: dict[int | str, dict[str, Any]] = {
     201: {"headers": {"Location": {"schema": {"type": "string"}}}}
 }
@@ -73,13 +69,9 @@ async def correlate(request: Request, call_next: RequestResponseEndpoint) -> Res
     except ValueError:
         identifier = uuid4()
     request.state.request_id = identifier
-    token = request_id.set(identifier)
-    try:
-        response = await call_next(request)
-        response.headers["X-Request-ID"] = str(identifier)
-        return response
-    finally:
-        request_id.reset(token)
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = str(identifier)
+    return response
 
 
 def add_error_handlers(app: FastAPI) -> None:
@@ -165,8 +157,8 @@ Today = Annotated[date, Depends(today)]
 IdempotencyKey = Annotated[UUID, Header(alias="Idempotency-Key")]
 
 
-async def post_info(key: IdempotencyKey, day: Today) -> Post:
-    return Post(key, day, str(request_id.get()))
+async def post_info(request: Request, key: IdempotencyKey, day: Today) -> Post:
+    return Post(key, day, str(request.state.request_id))
 
 
 PostInfo = Annotated[Post, Depends(post_info)]

@@ -1,6 +1,6 @@
 """настройки сервиса"""
 
-import functools
+from functools import cache
 from typing import Literal, final
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -24,7 +24,7 @@ class AppSettings(BaseSettings):
 class AuthSettings(BaseModel):
     """параметры проверки токена"""
 
-    secret: SecretStr = Field(default_factory=lambda: SecretStr(""))
+    secret: SecretStr = SecretStr("")
     issuer: str = "course-service"
     audience: str = "course-service"
 
@@ -65,7 +65,7 @@ class CelerySettings(BaseModel):
 class WebhookSettings(BaseModel):
     """ключ подписи и допустимое расхождение времени в секундах"""
 
-    secret: SecretStr = Field(default_factory=lambda: SecretStr(""))
+    secret: SecretStr = SecretStr("")
     tolerance: int = Field(default=300, ge=0)
 
 
@@ -105,6 +105,6 @@ class Settings(BaseSettings):
     )
 
 
-@functools.lru_cache
+@cache
 def get_settings() -> Settings:
     return Settings()

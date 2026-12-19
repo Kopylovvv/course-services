@@ -40,13 +40,13 @@ services:
 
   tasks_broker:
     <<: *redis
-    command: ["redis-server", "--appendonly", "yes"]
+    command: redis-server --appendonly yes
     volumes:
       - broker-data:/data
 
   migrations:
     <<: *course-runtime
-    command: ["python", "-m", "alembic", "upgrade", "head"]
+    command: python -m alembic upgrade head
     environment:
       DATABASE_URL: *database-url
     depends_on:
@@ -55,7 +55,7 @@ services:
 
   checker:
     <<: *course-runtime
-    command: ["uvicorn", "scripts.checker_stub:app", "--host", "0.0.0.0", "--port", "8000"]
+    command: uvicorn scripts.checker_stub:app --host 0.0.0.0 --port 8000
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/openapi.json', timeout=2).close()"]
       interval: 2s
@@ -65,7 +65,7 @@ services:
   tasks_worker:
     <<: *course-runtime
     environment: *course-env
-    command: ["celery", "-A", "src.background:celery_app", "worker", "--loglevel=INFO", "--concurrency=1"]
+    command: celery -A src.background:celery_app worker --loglevel=INFO --concurrency=1
     depends_on:
       migrations:
         condition: service_completed_successfully
@@ -84,9 +84,7 @@ services:
 
   course-service:
     <<: *course-runtime
-    build:
-      context: ./course-service
-      dockerfile: Dockerfile
+    build: ./course-service
     environment:
       <<: *course-env
       REDIS_URL: redis://cache:6379/0
@@ -99,7 +97,7 @@ services:
         {"7c613d3e-6ae1-4b62-810b-bd2455345624":{"role":"professor","full_name":"Преподаватель"},
         "b767702f-e433-43f5-b201-b74185993059":{"role":"student","full_name":"Студент"}}
     ports:
-      - "127.0.0.1:${COURSE_SERVICE_PORT:-8000}:8000"
+      - "${COURSE_SERVICE_PORT:-8000}:8000"
     depends_on:
       migrations:
         condition: service_completed_successfully
@@ -120,7 +118,7 @@ services:
     environment:
       CELERY__BROKER_URL: *broker-url
       CHECKER__POLL_INTERVAL: *poll-interval
-    command: ["celery", "-A", "src.background:celery_app", "beat", "--loglevel=INFO", "--schedule=/tmp/course-celerybeat-schedule"]
+    command: celery -A src.background:celery_app beat --loglevel=INFO --schedule=/tmp/celerybeat
     depends_on:
       tasks_broker:
         condition: service_healthy

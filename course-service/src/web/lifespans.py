@@ -3,7 +3,7 @@
 import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, suppress
+from contextlib import asynccontextmanager
 from typing import cast
 
 from fastapi import FastAPI
@@ -60,25 +60,30 @@ async def lifespan_app(app: FastAPI) -> AsyncIterator[None]:
     async with (
         open_database(settings) as db,
         open_redis(settings) as redis_state,
-        AsyncClient(
-            transport=app.state.checker_transport,
-            timeout=None,
-            trust_env=False,
-        ) as client,
     ):
         app.state.db = db
         app.state.redis_state = redis_state
-        checker = Checker(client, settings.checker)
-        dispatcher = Dispatcher(db, checker, settings.checker.lease)
-        app.state.dispatcher = dispatcher
+        app.state.dispatcher = None
         if settings.distributed_checks:
             yield
         else:
-            worker = asyncio.create_task(dispatcher.run(settings.checker.poll_interval))
-            try:
+            async with local_dispatcher(app, db, settings):
                 yield
-            finally:
-                worker.cancel()
-                with suppress(asyncio.CancelledError):
-                    await worker
     logger.debug("Lifespan (app) shutdown")
+
+
+@asynccontextmanager
+async def local_dispatcher(
+    app: FastAPI, db: UnitOfWork, settings: Settings
+) -> AsyncIterator[None]:
+    """без брокера приложение само обрабатывает очередь"""
+    async with AsyncClient(
+        transport=app.state.checker_transport, timeout=None, trust_env=False
+    ) as client:
+        checker = Checker(client, settings.checker)
+        dispatcher = Dispatcher(db, checker, settings.checker.lease)
+        app.state.dispatcher = dispatcher
+        async with asyncio.TaskGroup() as tasks:
+            worker = tasks.create_task(dispatcher.run(settings.checker.poll_interval))
+            yield
+            worker.cancel()

@@ -45,8 +45,6 @@ async def receive(event: Completed | Failed, db: UnitOfWork) -> None:
         if submission.status != SubmissionStatus.PROCESSING:
             raise conflict("CHECK_NOT_PENDING", "Сдача не ожидает результата")
 
-        result = None
-        if isinstance(event, Completed):
-            result = CheckResult(review=event.review, artifacts_url=event.artifacts_url)
+        result = event if isinstance(event, Completed) else None
         await finish(uow, submission, result)
         await uow.inbox.add(Receipt(event.event_id, submission.id, digest, now()))

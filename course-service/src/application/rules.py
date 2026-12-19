@@ -66,11 +66,13 @@ async def submission_for(
 async def once[T: BaseModel](
     uow: Repositories,
     scope: Scope,
-    payload: str,
+    payload: BaseModel | str,
     model: type[T],
     create: Callable[[], Awaitable[T]],
 ) -> tuple[T, bool]:
     """при повторе POST вернуть первоначальный ответ, даже если запись изменилась"""
+    if isinstance(payload, BaseModel):
+        payload = payload.model_dump_json(exclude_unset=True)
     stamp = now()
     replay = await uow.replays.find(scope, stamp)
     if replay is not None:

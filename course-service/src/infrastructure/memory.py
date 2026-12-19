@@ -199,9 +199,9 @@ class Outbox:
 
     async def pending(self, before: datetime) -> list[UUID]:
         return [
-            k
-            for k, e in self.data.outbox.items()
-            if e.claimed_at is None or e.claimed_at < before
+            event.submission_id
+            for event in self.data.outbox.values()
+            if event.pending(before)
         ]
 
     async def remove(self, submission_id: UUID) -> None:

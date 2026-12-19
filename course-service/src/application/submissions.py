@@ -28,10 +28,8 @@ async def check_attempt(
         raise conflict("SUBMISSION_NOT_STARTED", "Приём решений ещё не начался")
     if today > assignment.date_end:
         raise conflict("SUBMISSION_DEADLINE_PASSED", "Срок приёма решений завершён")
-    if (
-        await uow.submissions.attempts(assignment.id, student_id)
-        >= assignment.attempts_limit
-    ):
+    attempts = await uow.submissions.attempts(assignment.id, student_id)
+    if attempts >= assignment.attempts_limit:
         raise conflict("ATTEMPTS_LIMIT_EXCEEDED", "Лимит попыток исчерпан")
 
 
@@ -67,11 +65,7 @@ async def create_submission(
             return submission
 
         return await once(
-            uow,
-            (actor.sub, "create_submission", post.key),
-            payload.model_dump_json(exclude_unset=True),
-            Submission,
-            create,
+            uow, (actor.sub, "create_submission", post.key), payload, Submission, create
         )
 
 
